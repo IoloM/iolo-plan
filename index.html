@@ -640,6 +640,62 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
 #to-top.show { opacity: 1; pointer-events: auto; transform: none; }
 #to-top:hover { background: var(--card2); color: var(--txt); border-color: #4a7abf; }
 @media print { #to-top { display: none !important; } }
+/* ═══ VIEW SWITCHER + REVISION ═══ */
+.viewnav{display:flex;gap:6px;margin:6px 0 16px;border-bottom:1px solid var(--line)}
+.vnb{flex:1;background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);font-size:.84rem;font-weight:700;padding:10px 6px;cursor:pointer;transition:color .15s,border-color .15s}
+.vnb:hover{color:var(--txt)}
+.vnb.ac{color:var(--txt-strong);border-bottom-color:#4a7abf}
+#view-revision{animation:revfade .2s ease}
+@keyframes revfade{from{opacity:0}to{opacity:1}}
+.rev-wrap{display:flex;flex-direction:column;gap:16px;max-width:900px}
+.rev-cd{background:var(--card);border:1px solid var(--bord);border-radius:11px;padding:14px 16px}
+.rev-cd .nextlbl{font-size:.64rem;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);font-weight:800}
+.rev-cd .big{font-size:2rem;font-weight:800;color:var(--txt-strong);line-height:1;margin-top:2px}
+.rev-cd .big .u{font-size:.85rem;font-weight:600;color:var(--muted)}
+.rev-cd .nextex{font-size:.78rem;color:var(--txt);margin-top:3px}
+.exam-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.exam-chip{display:inline-flex;align-items:center;gap:6px;font-size:.64rem;background:var(--card2);border:1px solid var(--bord);border-radius:20px;padding:3px 9px;color:var(--muted);white-space:nowrap}
+.exam-chip .d{font-weight:800;color:var(--txt)}
+.exam-chip.soon{border-color:#e85c5c55;color:#e8a0a0}
+.exam-chip .dot{width:7px;height:7px;border-radius:50%;flex:none}
+.rev-sec{background:var(--card);border:1px solid var(--bord);border-radius:11px;padding:14px 16px}
+.rev-sec>h3{font-size:.8rem;font-weight:800;color:var(--txt-strong);margin:0 0 3px}
+.rev-sec>.sub{font-size:.66rem;color:var(--dim);margin:0 0 12px}
+.rsub{margin-bottom:14px}.rsub:last-child{margin-bottom:0}
+.rsub-h{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+.rsub-h .nm{font-size:.82rem;font-weight:700;color:var(--txt)}
+.rsub-h .dot{width:10px;height:10px;border-radius:3px;flex:none}
+.rsub-h .cnt{margin-left:auto;font-size:.64rem;color:var(--dim);font-variant-numeric:tabular-nums}
+.rsub-h .cnt b{font-weight:800}
+.rtop{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid var(--line)}
+.rtop .tn{flex:1;font-size:.74rem;color:var(--txt);min-width:0}
+.rtop.g .tn{color:var(--muted)}
+.rag{display:flex;gap:3px;flex:none}
+.rag button{width:28px;height:24px;border:1px solid var(--bord);background:var(--card2);border-radius:5px;cursor:pointer;font-size:.62rem;font-weight:700;color:var(--dim);padding:0;transition:all .12s}
+.rag button[data-v="r"].on{background:#e85c5c;border-color:#e85c5c;color:#fff}
+.rag button[data-v="a"].on{background:#d4aa30;border-color:#d4aa30;color:#1a1400}
+.rag button[data-v="g"].on{background:#4a9e6e;border-color:#4a9e6e;color:#fff}
+.rev-empty{font-size:.72rem;color:var(--dim);padding:6px 0;line-height:1.5}
+.pl-form{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.pl-form select,.pl-form input{background:var(--card2);border:1px solid var(--bord2);border-radius:6px;color:var(--txt);font-size:.72rem;padding:6px 8px}
+.pl-form .lbl{flex:2 1 150px;min-width:0}.pl-form select{flex:1 1 110px}.pl-form .sc{width:62px}
+.pl-add{background:#1e3055;color:#7aa8e0;border:1px solid #2a3a55;border-radius:6px;font-weight:700;padding:6px 12px;cursor:pointer;font-size:.72rem}
+.pl-add:hover{background:#253a68}
+.pl-row{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:.72rem}
+.pl-row .pl-lbl{flex:1;min-width:0;color:var(--txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl-row .pl-lbl .s{color:var(--dim);font-size:.63rem}
+.pl-bar{width:66px;height:6px;border-radius:3px;background:var(--line);overflow:hidden;flex:none}
+.pl-bar i{display:block;height:100%;border-radius:3px}
+.pl-pc{width:44px;text-align:right;font-weight:800;font-variant-numeric:tabular-nums;flex:none}
+.pl-x{color:var(--faint);cursor:pointer;font-size:.8rem;padding:0 2px;flex:none}
+.pl-x:hover{color:#e85c5c}
+.rev-tools{display:flex;flex-direction:column;gap:8px}
+.rtool{display:flex;align-items:center;gap:10px;text-decoration:none;background:var(--card2);border:1px solid var(--bord);border-radius:9px;padding:10px 12px;color:var(--txt)}
+.rtool:hover{border-color:var(--bord2)}
+.rtool .ic{width:30px;height:30px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:1rem;flex:none;font-weight:800}
+.rtool .tt{font-size:.76rem;font-weight:700}
+.rtool .ds{font-size:.64rem;color:var(--dim);margin-top:1px;line-height:1.4}
+.rtool .go{margin-left:auto;color:var(--dim);font-size:.9rem;flex:none}
 </style>
 </head>
 <body>
@@ -674,6 +730,11 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
 <div class="subtitle" id="subtitle"></div>
 <div id="acct-bar" hidden><span id="acct-email"></span><span class="acct-out" onclick="planSignOut()">sign out</span></div>
 <div id="setwk-box"></div>
+<div class="viewnav">
+  <button class="vnb ac" data-v="plan" onclick="setPlanView('plan')">📅 Plan</button>
+  <button class="vnb" data-v="revision" onclick="setPlanView('revision')">📚 Revision</button>
+</div>
+<div id="view-plan">
 <div class="stats" id="stats-strip"></div>
 <div id="review-host"></div>
 
@@ -961,6 +1022,10 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
   <summary class="sec sec-c">Satchel One Homework<span class="sec-hint" id="satchel-hint"></span></summary>
   <div id="satchel-box"></div>
 </details>
+</div><!--/view-plan-->
+
+<!-- ═══ REVISION VIEW ═══ -->
+<div id="view-revision" hidden></div>
 
 <script>
 /* ════════ DATA ════════ */
@@ -1072,7 +1137,7 @@ const CUSTOM_KEY = "iolo_custom_tasks";
    (guarded — some webviews block it). The durable copy is ~/iolo-plan/state.json
    via the /state endpoint; newest timestamp wins on load. */
 const MASTER="iolo_plan_master";
-const BUILD="2026-11-14a-kitbars";   /* bump each deploy; logged to console so we can tell which code a device is running */
+const BUILD="2026-12-07a-revision";   /* bump each deploy; logged to console so we can tell which code a device is running */
 function _diag(m){ try{ console.log("[plan]", m); }catch(e){} }  /* console-only now; the on-screen #diag line was removed */
 /* ?fresh — discard THIS device's cached planner copy and reload clean from the cloud
    (use when a device is stuck showing stale data). Only clears our own key. */
@@ -1113,8 +1178,10 @@ function _normalize(raw){
   const fd=Array.isArray(raw.freeDismissed)?raw.freeDismissed:[];                          /* deadline keys he chose to keep for Music Tech */
   const ts=Array.isArray(raw.tests)?raw.tests:[];                                          /* tests & revision lists */
   const wf=(raw.weekFrees&&typeof raw.weekFrees==="object")?raw.weekFrees:{};              /* per-date extra free periods */
+  const rc2=(raw.revConf&&typeof raw.revConf==="object")?raw.revConf:{};                    /* revision topic confidence (RAG) */
+  const pp2=Array.isArray(raw.papers)?raw.papers:[];                                         /* past-paper score log */
   const gen=(typeof raw._gen==="number")?raw._gen:0;                                        /* server-authoritative generation */
-  const extra={targets:tg,timer:tm,handoffRequest:hr,satchel:sat,autoSlots:as,planNote:pn,freeOverride:fo,freeDismissed:fd,tests:ts,weekFrees:wf,_gen:gen};
+  const extra={targets:tg,timer:tm,handoffRequest:hr,satchel:sat,autoSlots:as,planNote:pn,freeOverride:fo,freeDismissed:fd,tests:ts,weekFrees:wf,revConf:rc2,papers:pp2,_gen:gen};
   if(raw.tasks||raw.kit||raw.custom)
     return {tasks:raw.tasks||{},kit:raw.kit||{},custom:Array.isArray(raw.custom)?raw.custom:[],kitCustom:kc,log:lg,dayPlan:dp,kitRemoved:kr,kitRelabel:kl,customLists:cl,listArchive:la,builtinArchived:ba,kitRequests:kq,theme:th,reviewDismissed:rd,...extra,events:ev,_ts:raw._ts||0};
   if(raw[WK]||raw[KIT]||raw[CUSTOM_KEY])  /* legacy flat shape */
@@ -1150,6 +1217,8 @@ function _normalize(raw){
   if(typeof _state.planNote!=="string") _state.planNote="";
   if(!_state.satchel||typeof _state.satchel!=="object")
     _state.satchel={url:"",enabled:false,intervalMin:60,backfillDays:7,lastSync:"",lastResult:"",lastError:"",dismissed:[]};
+  if(!_state.revConf||typeof _state.revConf!=="object") _state.revConf={};
+  if(!Array.isArray(_state.papers)) _state.papers=[];
   if(!_state.events) _state.events=EVENTS.map(e=>({...e}));   /* first-ever boot: seed from calendar snapshot */
 })();
 
@@ -3931,7 +4000,120 @@ function renderSatchel(){
 }
 
 /* ════════ BOOT ════════ */
-function refreshAll(){ reconcileSlots(); render(); renderStats(); renderSetWeek(); renderTests(); renderWeeklyReview(); renderCalendar(); renderFreePeriodPrompt(); renderKitCustom(); renderCustomLists(); initKits(); renderKitPrompts(); renderHistory(); renderSatchel(); _focusRender(); }
+/* ════════ REVISION VIEW ════════ */
+const REAL_EXAMS=[
+  {sub:"Music Technology",paper:"Music Tech — Listening (8MT0/03)",date:"2027-05-12"},
+  {sub:"Geography",paper:"Geography Paper 3 — Physical (9696/31)",date:"2027-05-14"},
+  {sub:"Drama",paper:"Drama — Written (7262/W)",date:"2027-05-17"},
+  {sub:"Music Technology",paper:"Music Tech — Producing (8MT0/04)",date:"2027-05-21"},
+  {sub:"Geography",paper:"Geography Paper 4 — Human (9696/41)",date:"2027-05-21"},
+  {sub:"Mathematics",paper:"Maths — Pure 1 (9MA0/01)",date:"2027-05-26"},
+  {sub:"Mathematics",paper:"Maths — Pure 2 (9MA0/02)",date:"2027-06-09"},
+  {sub:"Mathematics",paper:"Maths — Stats & Mechanics (9MA0/03)",date:"2027-06-16"},
+];
+window.setPlanView=function(v){
+  const rev=(v==="revision");
+  const vp=document.getElementById("view-plan"), vr=document.getElementById("view-revision");
+  if(vp) vp.hidden=rev; if(vr) vr.hidden=!rev;
+  document.querySelectorAll(".vnb").forEach(b=>b.classList.toggle("ac",b.dataset.v===v));
+  try{ localStorage.setItem("iolo_view",v); }catch(e){}
+  if(rev){ try{ renderRevision(); }catch(e){} try{ window.scrollTo(0,0); }catch(e){} }
+};
+function _daysTo(ds){ try{ return Math.ceil((new Date(ds+"T00:00") - new Date(dateStr(TODAY)+"T00:00"))/86400000); }catch(e){ return 9999; } }
+function _jsq(s){ return String(s).replace(/\\/g,"\\\\").replace(/'/g,"\\'"); }
+function revTopics(){
+  const bySub={};
+  getTests().forEach(t=>{ if(t.finished) return; const s=t.sub||"Other";
+    (t.items||[]).forEach(it=>{ if(!it.topic) return; (bySub[s]=bySub[s]||[]); if(!bySub[s].some(x=>x.topic===it.topic)) bySub[s].push(it.topic); });
+  });
+  return bySub;
+}
+window.setRevConf=function(sub,topic,v){
+  if(!_state.revConf||typeof _state.revConf!=="object") _state.revConf={};
+  const k=sub+"::"+topic;
+  _state.revConf[k]=(_state.revConf[k]===v?"":v);
+  _persist(); _flash(); renderRevision();
+};
+window.addPaper=function(){
+  const subEl=document.getElementById("pl-sub"), lblEl=document.getElementById("pl-lbl");
+  const scEl=document.getElementById("pl-score"), totEl=document.getElementById("pl-total");
+  const sub=subEl?subEl.value:"", lbl=(lblEl?lblEl.value:"").trim();
+  const sc=parseFloat(scEl&&scEl.value), tot=parseFloat(totEl&&totEl.value);
+  if(!lbl||isNaN(sc)||isNaN(tot)||tot<=0){ if(lblEl&&!lbl) lblEl.focus(); return; }
+  if(!Array.isArray(_state.papers)) _state.papers=[];
+  _state.papers.push({id:"pp"+Date.now(),sub,label:lbl,score:sc,total:tot,date:dateStr(TODAY)});
+  _persist(); _flash(); renderRevision();
+};
+window.delPaper=function(id){ _state.papers=(_state.papers||[]).filter(p=>p.id!==id); _persist(); _flash(); renderRevision(); };
+function _pcCol(p){ return p>=70?"#4a9e6e":p>=50?"#d4aa30":"#e85c5c"; }
+function renderRevision(){
+  const host=document.getElementById("view-revision"); if(!host) return;
+  const rc=_state.revConf||{};
+  /* countdown: real A-levels + upcoming mocks from tests */
+  const mocks=getTests().filter(t=>!t.finished&&t.date).map(t=>({sub:t.sub,paper:t.title,date:t.date,mock:true}));
+  const all=[...mocks,...REAL_EXAMS].map(e=>({...e,d:_daysTo(e.date)})).filter(e=>e.d>=0).sort((a,b)=>a.d-b.d);
+  const next=all[0];
+  let cd="";
+  if(next){
+    cd=`<div class="rev-cd">
+      <div class="nextlbl">${next.mock?"Next mock in":"Next exam in"}</div>
+      <div class="big">${next.d}<span class="u"> day${next.d===1?"":"s"}</span></div>
+      <div class="nextex">${esc(next.paper)} · ${new Date(next.date+"T12:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})}</div>
+      <div class="exam-row">${all.slice(0,12).map(e=>`<span class="exam-chip${e.d<=14?" soon":""}"><span class="dot" style="background:${subjColor(e.sub)||"#888"}"></span>${esc((e.sub||"?").split(" ")[0])}${e.mock?" mock":""} <span class="d">${e.d}d</span></span>`).join("")}</div>
+    </div>`;
+  }
+  /* confidence (RAG) per subject, topics from the test revision lists */
+  const topics=revTopics(), subs=Object.keys(topics);
+  let conf;
+  if(subs.length){
+    conf=subs.map(s=>{
+      const col=subjColor(s)||"#888"; let r=0,a=0,g=0;
+      const rows=topics[s].map(tp=>{
+        const v=rc[s+"::"+tp]||""; if(v==="r")r++;else if(v==="a")a++;else if(v==="g")g++;
+        const h=`'${_jsq(s)}','${_jsq(tp)}'`;
+        return `<div class="rtop${v==="g"?" g":""}"><span class="tn">${esc(tp)}</span><span class="rag">`+
+          `<button data-v="r" class="${v==="r"?"on":""}" title="Not confident" onclick="setRevConf(${h},'r')">✗</button>`+
+          `<button data-v="a" class="${v==="a"?"on":""}" title="Getting there" onclick="setRevConf(${h},'a')">~</button>`+
+          `<button data-v="g" class="${v==="g"?"on":""}" title="Confident" onclick="setRevConf(${h},'g')">✓</button>`+
+          `</span></div>`;
+      }).join("");
+      return `<div class="rsub"><div class="rsub-h"><span class="dot" style="background:${col}"></span><span class="nm">${esc(s)}</span>`+
+        `<span class="cnt"><b style="color:#4a9e6e">${g}</b>✓ <b style="color:#d4aa30">${a}</b>~ <b style="color:#e85c5c">${r}</b>✗</span></div>${rows}</div>`;
+    }).join("");
+  } else {
+    conf=`<div class="rev-empty">No topics yet. Build a test's revision list in <b>Plan → Tests &amp; Revision</b> and its topics appear here to rate ✗ / ~ / ✓.</div>`;
+  }
+  /* focus: red topics */
+  const reds=[]; subs.forEach(s=>topics[s].forEach(tp=>{ if((rc[s+"::"+tp]||"")==="r") reds.push((s.split(" ")[0])+" — "+tp); }));
+  const focus=reds.length?`<div class="rev-sec"><h3>🎯 Focus these first</h3><div class="sub">${reds.length} topic${reds.length===1?"":"s"} you marked "not confident"</div>${reds.slice(0,10).map(x=>`<div class="rtop"><span class="tn">${esc(x)}</span></div>`).join("")}</div>`:"";
+  /* past papers */
+  const papers=(_state.papers||[]).slice().sort((a,b)=>a.date<b.date?1:-1);
+  const plRows=papers.length?papers.map(p=>{ const pc=p.total>0?Math.round(p.score/p.total*100):0, c=_pcCol(pc);
+    return `<div class="pl-row"><span class="pl-lbl">${esc(p.label)} <span class="s">· ${esc((p.sub||"").split(" ")[0])} · ${new Date(p.date+"T12:00").toLocaleDateString("en-GB",{day:"numeric",month:"short"})}</span></span>`+
+      `<span class="pl-bar"><i style="width:${pc}%;background:${c}"></i></span><span class="pl-pc" style="color:${c}">${pc}%</span>`+
+      `<span class="pl-x" title="delete" onclick="delPaper('${p.id}')">✕</span></div>`;
+  }).join(""):`<div class="rev-empty">No papers logged yet. Add one after each practice paper and watch your % climb.</div>`;
+  const subOpts=(typeof SUBJECTS_SET!=="undefined"?SUBJECTS_SET:["Mathematics","Geography","Drama","Music Tech"]).map(s=>`<option value="${esc(s)}">${esc(s.split(" ")[0])}</option>`).join("");
+  const pl=`<div class="rev-sec"><h3>📊 Past papers &amp; scores</h3><div class="sub">Log each practice paper — track your % climbing</div>
+    <div class="pl-form">
+      <select id="pl-sub">${subOpts}</select>
+      <input class="lbl" id="pl-lbl" type="text" placeholder="e.g. Pure 1 — June 2022" onkeydown="if(event.key==='Enter')addPaper()">
+      <input class="sc" id="pl-score" type="number" min="0" step="0.5" placeholder="score">
+      <input class="sc" id="pl-total" type="number" min="1" step="1" placeholder="max">
+      <button class="pl-add" onclick="addPaper()">+ Add</button>
+    </div>${plRows}</div>`;
+  const tools=`<div class="rev-sec"><h3>🧰 Revise now</h3><div class="rev-tools">
+    <a class="rtool" href="https://iolomaths.co.uk" target="_blank" rel="noopener"><span class="ic" style="background:#1e2a44;color:#7aa8e0">∑</span><span><div class="tt">Maths practice — iolomaths.co.uk</div><div class="ds">Your Edexcel 9MA0 question app</div></span><span class="go">↗</span></a>
+    <div class="rtool"><span class="ic" style="background:#13241a;color:#5fae7e">◆</span><span><div class="tt">Geography 6 &amp; 10-markers</div><div class="ds">Ask Claude in chat for exam-style questions — marked to the 2027 grids (A / B+C) with PEEELHEEL feedback</div></span></div>
+    <div class="rtool"><span class="ic" style="background:#2a1e34;color:#b98fd0">✎</span><span><div class="tt">Do it from memory, then check</div><div class="ds">Active recall + past papers beat re-reading. Hit your red topics first, space it out.</div></span></div>
+  </div></div>`;
+  host.innerHTML=`<div class="rev-wrap">${cd}
+    <div class="rev-sec"><h3>✅ Topic confidence</h3><div class="sub">Rate each topic ✗ / ~ / ✓. Revise the reds first.</div>${conf}</div>
+    ${focus}${pl}${tools}</div>`;
+}
+
+function refreshAll(){ reconcileSlots(); render(); renderStats(); renderSetWeek(); renderTests(); renderWeeklyReview(); renderCalendar(); renderFreePeriodPrompt(); renderKitCustom(); renderCustomLists(); initKits(); renderKitPrompts(); renderHistory(); renderSatchel(); _focusRender(); try{renderRevision();}catch(e){} }
+try{ if(localStorage.getItem("iolo_view")==="revision") setPlanView("revision"); }catch(e){}
 document.getElementById("subtitle").textContent=
   TODAY.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
 applySeeds();
