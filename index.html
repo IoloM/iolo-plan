@@ -696,6 +696,28 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
 .rtool .tt{font-size:.76rem;font-weight:700}
 .rtool .ds{font-size:.64rem;color:var(--dim);margin-top:1px;line-height:1.4}
 .rtool .go{margin-left:auto;color:var(--dim);font-size:.9rem;flex:none}
+.rev-subtabs{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 2px}
+.rst{flex:1 1 auto;min-width:72px;background:var(--card);border:1px solid var(--bord);color:var(--muted);font-size:.74rem;font-weight:700;padding:8px 10px;border-radius:8px;cursor:pointer;transition:all .14s}
+.rst:hover{color:var(--txt)}
+.rst.ac{color:var(--txt-strong);border-color:var(--sc);background:var(--card2);box-shadow:inset 0 -2px 0 var(--sc)}
+.rev-sec h4.rv-stage{font-size:.7rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:14px 0 6px}
+.rv-ta{width:100%;background:var(--card2);border:1px solid var(--bord2);border-radius:7px;color:var(--txt);font-size:.74rem;padding:8px 10px;resize:vertical;min-height:52px;font-family:inherit;line-height:1.5}
+.rv-saverow{display:flex;align-items:center;gap:10px;margin-top:7px}
+.rv-saved{font-size:.66rem;color:#4a9e6e;font-weight:700}
+.rv-prompt{width:100%;background:var(--panel);border:1px dashed var(--bord2);border-radius:7px;color:var(--muted);font-size:.68rem;padding:9px 11px;resize:vertical;font-family:inherit;line-height:1.55;white-space:pre-wrap}
+.rv-prompt+.pl-add{margin-top:7px}
+.rvlog-add{display:flex;gap:6px;align-items:flex-start;margin-bottom:8px}
+.rvlog-add .rv-ta{flex:1;min-height:38px}
+.rvlog-add .lbl{flex:1;background:var(--card2);border:1px solid var(--bord2);border-radius:6px;color:var(--txt);font-size:.72rem;padding:7px 9px;font-family:inherit}
+.rvlog-row{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-top:1px solid var(--line);font-size:.72rem}
+.rvlog-d{flex:none;color:var(--dim);font-size:.64rem;white-space:nowrap;padding-top:1px;min-width:46px}
+.rvlog-t{flex:1;color:var(--txt);white-space:pre-wrap;line-height:1.5;min-width:0}
+.ck-row{display:flex;align-items:center;gap:9px;padding:5px 0;border-top:1px solid var(--line);font-size:.74rem}
+.ck-box{width:20px;height:20px;flex:none;border:1px solid var(--bord2);border-radius:5px;background:var(--card2);cursor:pointer;display:flex;align-items:center;justify-content:center;color:#4a9e6e;font-weight:800;font-size:.72rem}
+.ck-row.done .ck-box{background:#143021;border-color:#2e6e48}
+.ck-row.done .ck-t{text-decoration:line-through;color:var(--dim)}
+.ck-t{flex:1;color:var(--txt);min-width:0}
+.ck-cnt{font-size:.64rem;color:var(--dim);margin-top:6px}
 </style>
 </head>
 <body>
@@ -1137,7 +1159,7 @@ const CUSTOM_KEY = "iolo_custom_tasks";
    (guarded — some webviews block it). The durable copy is ~/iolo-plan/state.json
    via the /state endpoint; newest timestamp wins on load. */
 const MASTER="iolo_plan_master";
-const BUILD="2026-12-07a-revision";   /* bump each deploy; logged to console so we can tell which code a device is running */
+const BUILD="2026-12-08a-rev-subjects";   /* bump each deploy; logged to console so we can tell which code a device is running */
 function _diag(m){ try{ console.log("[plan]", m); }catch(e){} }  /* console-only now; the on-screen #diag line was removed */
 /* ?fresh — discard THIS device's cached planner copy and reload clean from the cloud
    (use when a device is stuck showing stale data). Only clears our own key. */
@@ -1180,8 +1202,11 @@ function _normalize(raw){
   const wf=(raw.weekFrees&&typeof raw.weekFrees==="object")?raw.weekFrees:{};              /* per-date extra free periods */
   const rc2=(raw.revConf&&typeof raw.revConf==="object")?raw.revConf:{};                    /* revision topic confidence (RAG) */
   const pp2=Array.isArray(raw.papers)?raw.papers:[];                                         /* past-paper score log */
+  const rl2=Array.isArray(raw.revLog)?raw.revLog:[];                                          /* per-subject session log */
+  const rst2=(raw.revStatus&&typeof raw.revStatus==="object")?raw.revStatus:{};              /* per-subject "where I am" */
+  const rls2=(raw.revLists&&typeof raw.revLists==="object")?raw.revLists:{};                  /* Drama/other revision checklists */
   const gen=(typeof raw._gen==="number")?raw._gen:0;                                        /* server-authoritative generation */
-  const extra={targets:tg,timer:tm,handoffRequest:hr,satchel:sat,autoSlots:as,planNote:pn,freeOverride:fo,freeDismissed:fd,tests:ts,weekFrees:wf,revConf:rc2,papers:pp2,_gen:gen};
+  const extra={targets:tg,timer:tm,handoffRequest:hr,satchel:sat,autoSlots:as,planNote:pn,freeOverride:fo,freeDismissed:fd,tests:ts,weekFrees:wf,revConf:rc2,papers:pp2,revLog:rl2,revStatus:rst2,revLists:rls2,_gen:gen};
   if(raw.tasks||raw.kit||raw.custom)
     return {tasks:raw.tasks||{},kit:raw.kit||{},custom:Array.isArray(raw.custom)?raw.custom:[],kitCustom:kc,log:lg,dayPlan:dp,kitRemoved:kr,kitRelabel:kl,customLists:cl,listArchive:la,builtinArchived:ba,kitRequests:kq,theme:th,reviewDismissed:rd,...extra,events:ev,_ts:raw._ts||0};
   if(raw[WK]||raw[KIT]||raw[CUSTOM_KEY])  /* legacy flat shape */
@@ -1219,6 +1244,9 @@ function _normalize(raw){
     _state.satchel={url:"",enabled:false,intervalMin:60,backfillDays:7,lastSync:"",lastResult:"",lastError:"",dismissed:[]};
   if(!_state.revConf||typeof _state.revConf!=="object") _state.revConf={};
   if(!Array.isArray(_state.papers)) _state.papers=[];
+  if(!Array.isArray(_state.revLog)) _state.revLog=[];
+  if(!_state.revStatus||typeof _state.revStatus!=="object") _state.revStatus={};
+  if(!_state.revLists||typeof _state.revLists!=="object") _state.revLists={};
   if(!_state.events) _state.events=EVENTS.map(e=>({...e}));   /* first-ever boot: seed from calendar snapshot */
 })();
 
@@ -4046,70 +4074,61 @@ window.addPaper=function(){
 };
 window.delPaper=function(id){ _state.papers=(_state.papers||[]).filter(p=>p.id!==id); _persist(); _flash(); renderRevision(); };
 function _pcCol(p){ return p>=70?"#4a9e6e":p>=50?"#d4aa30":"#e85c5c"; }
+function subShort(s){ return (s||"").replace("Mathematics","Maths").replace("Music Technology","Music Tech"); }
+const REV_SUBJECTS=["Mathematics","Geography","Drama","Music Technology"];
+let _revSub=(function(){ try{ return localStorage.getItem("iolo_revsub")||"Mathematics"; }catch(e){ return "Mathematics"; } })();
+window.setRevSub=function(s){ _revSub=s; try{ localStorage.setItem("iolo_revsub",s); }catch(e){} renderRevision(); };
+const MATHS_PROMPT=`I practise on iolomaths.co.uk (Edexcel A-Level Maths, 9MA0). Here is my latest progress from the site's dashboard: [paste a screenshot of the Progress page / weekly summary, or type your predicted grade + your red/amber/green chapters].
+
+Give me, short and clear:
+1. A 2–3 line summary of what I've practised recently (topics, questions done, accuracy).
+2. My predicted grade and whether it is trending up or down.
+3. My 3 weakest chapters / spec points to prioritise next.
+4. One specific thing to do in my next session.
+
+Finish with a single "Where I am:" line I can paste straight into my planner.`;
+const GEOG_PROMPT=`Geography revision with you (CIE 9696 — Paper 3 Arid environments, Paper 4 Trade / Aid / Tourism). Pick one:
+
+A) MARK MY WORK — here is my answer to a 6- or 10-marker: [paste text or a photo]. Mark it against the 2027 grids (6-mark = Grid A, L1–L3; 10-mark = a 4-mark part + a 6-mark part), give PEEELHEEL-style feedback, and the mark out of the total.
+
+B) SET ME QUESTIONS — give me two 6-markers and one 10-marker on [topic], exam-style (original, not past papers), with a simple figure if useful. I'll answer, then you mark them.
+
+Finish with a one-line "Where I am:" summary + what to revise next, to paste into my planner.`;
+window.saveRevStatus=function(sub){ const el=document.getElementById("rvstat-inp"); if(!el) return; if(!_state.revStatus||typeof _state.revStatus!=="object") _state.revStatus={}; _state.revStatus[sub]=el.value; _persist(); _flash(); const b=document.getElementById("rvstat-saved"); if(b){ b.textContent="✓ saved"; setTimeout(()=>{ if(b) b.textContent=""; },1600); } };
+window.addRevLog=function(sub){ const el=document.getElementById("rvlog-inp"); if(!el) return; const t=(el.value||"").trim(); if(!t) return; if(!Array.isArray(_state.revLog)) _state.revLog=[]; _state.revLog.push({id:"rl"+Date.now(),sub,date:dateStr(TODAY),text:t}); _persist(); _flash(); renderRevision(); };
+window.delRevLog=function(id){ _state.revLog=(_state.revLog||[]).filter(x=>x.id!==id); _persist(); _flash(); renderRevision(); };
+window.addPaperFor=function(sub){ const lblEl=document.getElementById("pl-lbl"),scEl=document.getElementById("pl-score"),totEl=document.getElementById("pl-total"); const lbl=(lblEl?lblEl.value:"").trim(),sc=parseFloat(scEl&&scEl.value),tot=parseFloat(totEl&&totEl.value); if(!lbl||isNaN(sc)||isNaN(tot)||tot<=0){ if(lblEl&&!lbl) lblEl.focus(); return; } if(!Array.isArray(_state.papers)) _state.papers=[]; _state.papers.push({id:"pp"+Date.now(),sub,label:lbl,score:sc,total:tot,date:dateStr(TODAY)}); _persist(); _flash(); renderRevision(); };
+function _rlist(k){ if(!_state.revLists||typeof _state.revLists!=="object") _state.revLists={}; if(!Array.isArray(_state.revLists[k])) _state.revLists[k]=[]; return _state.revLists[k]; }
+window.addRevListItem=function(k){ const el=document.getElementById("rli-"+k); if(!el) return; const t=(el.value||"").trim(); if(!t) return; _rlist(k).push({id:"li"+Date.now(),text:t,done:false}); _persist(); _flash(); renderRevision(); };
+window.toggleRevListItem=function(k,id){ const it=_rlist(k).find(x=>x.id===id); if(it){ it.done=!it.done; _persist(); _flash(); renderRevision(); } };
+window.delRevListItem=function(k,id){ _state.revLists[k]=_rlist(k).filter(x=>x.id!==id); _persist(); _flash(); renderRevision(); };
+window.copyPrompt=function(id){ const el=document.getElementById(id); if(!el) return; const txt=(el.value!==undefined?el.value:el.textContent); try{ el.focus&&el.focus(); el.select&&el.select(); }catch(e){} try{ document.execCommand&&document.execCommand("copy"); }catch(e){} try{ if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(txt); }catch(e){} const b=document.getElementById(id+"-btn"); if(b){ const o=b.textContent; b.textContent="✓ Copied"; setTimeout(()=>{ if(b) b.textContent=o; },1600); } };
+function _revStatusCard(sub){ const cur=(_state.revStatus&&_state.revStatus[sub])||""; return `<div class="rev-sec"><h3>📍 Where I am</h3><div class="sub">Current status in ${esc(subShort(sub))} — update whenever</div><textarea id="rvstat-inp" class="rv-ta" placeholder="e.g. Predicted B, trending up. Strong: calculus. Weak: hypothesis testing.">${esc(cur)}</textarea><div class="rv-saverow"><button class="pl-add" onclick="saveRevStatus('${_jsq(sub)}')">Save</button><span id="rvstat-saved" class="rv-saved"></span></div></div>`; }
+function _revRagOne(sub){ const rc=_state.revConf||{}; const topics=revTopics()[sub]||[]; if(!topics.length) return `<div class="rev-sec"><h3>✅ Topic confidence</h3><div class="rev-empty">No topics yet — build this subject's revision list in <b>Plan → Tests &amp; Revision</b> and they appear here.</div></div>`; let r=0,a=0,g=0; const rows=topics.map(tp=>{ const v=rc[sub+"::"+tp]||""; if(v==="r")r++;else if(v==="a")a++;else if(v==="g")g++; const h=`'${_jsq(sub)}','${_jsq(tp)}'`; return `<div class="rtop${v==="g"?" g":""}"><span class="tn">${esc(tp)}</span><span class="rag"><button data-v="r" class="${v==="r"?"on":""}" title="Not confident" onclick="setRevConf(${h},'r')">✗</button><button data-v="a" class="${v==="a"?"on":""}" title="Getting there" onclick="setRevConf(${h},'a')">~</button><button data-v="g" class="${v==="g"?"on":""}" title="Confident" onclick="setRevConf(${h},'g')">✓</button></span></div>`; }).join(""); return `<div class="rev-sec"><h3>✅ Topic confidence</h3><div class="sub"><b style="color:#4a9e6e">${g}</b> confident · <b style="color:#d4aa30">${a}</b> getting there · <b style="color:#e85c5c">${r}</b> to do</div>${rows}</div>`; }
+function _revLogBlock(sub){ const logs=(_state.revLog||[]).filter(l=>l.sub===sub).slice().sort((a,b)=> a.date<b.date?1:(a.id<b.id?1:-1)); const rows=logs.length?logs.map(l=>`<div class="rvlog-row"><span class="rvlog-d">${new Date(l.date+"T12:00").toLocaleDateString("en-GB",{day:"numeric",month:"short"})}</span><span class="rvlog-t">${esc(l.text)}</span><span class="pl-x" onclick="delRevLog('${l.id}')">✕</span></div>`).join(""):`<div class="rev-empty">No entries yet — jot what you did each session.</div>`; return `<div class="rev-sec"><h3>🗒️ Session log</h3><div class="sub">What you did each day</div><div class="rvlog-add"><textarea id="rvlog-inp" class="rv-ta" placeholder="e.g. 45 min iolomaths — binomial + hypothesis testing, 72%."></textarea><button class="pl-add" onclick="addRevLog('${_jsq(sub)}')">+ Add</button></div>${rows}</div>`; }
+function _revPapers(sub,title,sublabel,ph){ const papers=(_state.papers||[]).filter(p=>(p.sub||"")===sub).slice().sort((a,b)=>a.date<b.date?1:-1); const rows=papers.length?papers.map(p=>{ const pc=p.total>0?Math.round(p.score/p.total*100):0,c=_pcCol(pc); return `<div class="pl-row"><span class="pl-lbl">${esc(p.label)} <span class="s">· ${new Date(p.date+"T12:00").toLocaleDateString("en-GB",{day:"numeric",month:"short"})}</span></span><span class="pl-bar"><i style="width:${pc}%;background:${c}"></i></span><span class="pl-pc" style="color:${c}">${pc}%</span><span class="pl-x" onclick="delPaper('${p.id}')">✕</span></div>`; }).join(""):`<div class="rev-empty">No papers logged yet.</div>`; return `<div class="rev-sec"><h3>${title}</h3>${sublabel?`<div class="sub">${sublabel}</div>`:""}<div class="pl-form"><input class="lbl" id="pl-lbl" type="text" placeholder="${esc(ph)}" onkeydown="if(event.key==='Enter')addPaperFor('${_jsq(sub)}')"><input class="sc" id="pl-score" type="number" min="0" step="0.5" placeholder="score"><input class="sc" id="pl-total" type="number" min="1" step="1" placeholder="max"><button class="pl-add" onclick="addPaperFor('${_jsq(sub)}')">+ Add</button></div>${rows}</div>`; }
+function _promptBox(id,text){ return `<textarea id="${id}" class="rv-prompt" readonly rows="6">${esc(text)}</textarea><button class="pl-add" id="${id}-btn" onclick="copyPrompt('${id}')">📋 Copy prompt</button>`; }
+function _checklist(key,ph){ const items=_rlist(key); const done=items.filter(i=>i.done).length; const rows=items.map(i=>`<div class="ck-row${i.done?' done':''}"><span class="ck-box" onclick="toggleRevListItem('${key}','${i.id}')">${i.done?'✓':''}</span><span class="ck-t">${esc(i.text)}</span><span class="pl-x" onclick="delRevListItem('${key}','${i.id}')">✕</span></div>`).join(""); return `${rows}<div class="rvlog-add"><input class="lbl" id="rli-${key}" type="text" placeholder="${esc(ph)}" onkeydown="if(event.key==='Enter')addRevListItem('${key}')"><button class="pl-add" onclick="addRevListItem('${key}')">+ Add</button></div>${items.length?`<div class="ck-cnt">${done}/${items.length} done</div>`:""}`; }
+function _dramaPanel(){ return `<div class="rev-sec"><h3>🎭 OCG — Our Country's Good</h3><div class="sub">Scene summary tables → then 10-marker practice</div><h4 class="rv-stage">1 · Scene summary tables</h4>${_checklist("drama-ocg-scenes","Add a scene, e.g. Act 1 Sc 1")}<h4 class="rv-stage">2 · 10-marker practice</h4>${_checklist("drama-ocg-10m","Add a 10-marker done / to do")}</div><div class="rev-sec"><h3>🎭 Hedda Gabler</h3><div class="sub">Character matrices → then essay planners</div><h4 class="rv-stage">1 · Character matrices</h4>${_checklist("drama-hedda-matrix","Add a character, e.g. Hedda")}<h4 class="rv-stage">2 · Essay planners</h4>${_checklist("drama-hedda-essay","Add an essay question to plan")}</div><div class="rev-sec"><h3>🎭 Live Theatre</h3><div class="sub">Essay plans → then write the essays</div><h4 class="rv-stage">1 · Essay plans</h4>${_checklist("drama-lt-plans","Add a question to plan")}<h4 class="rv-stage">2 · Essays written</h4>${_checklist("drama-lt-essays","Add an essay you've written")}</div>`; }
 function renderRevision(){
   const host=document.getElementById("view-revision"); if(!host) return;
-  const rc=_state.revConf||{};
-  /* countdown: real A-levels + upcoming mocks from tests */
+  if(REV_SUBJECTS.indexOf(_revSub)<0) _revSub="Mathematics";
   const mocks=getTests().filter(t=>!t.finished&&t.date).map(t=>({sub:t.sub,paper:t.title,date:t.date,mock:true}));
   const all=[...mocks,...REAL_EXAMS].map(e=>({...e,d:_daysTo(e.date)})).filter(e=>e.d>=0).sort((a,b)=>a.d-b.d);
   const next=all[0];
-  let cd="";
-  if(next){
-    cd=`<div class="rev-cd">
-      <div class="nextlbl">${next.mock?"Next mock in":"Next exam in"}</div>
-      <div class="big">${next.d}<span class="u"> day${next.d===1?"":"s"}</span></div>
-      <div class="nextex">${esc(next.paper)} · ${new Date(next.date+"T12:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})}</div>
-      <div class="exam-row">${all.slice(0,12).map(e=>`<span class="exam-chip${e.d<=14?" soon":""}"><span class="dot" style="background:${subjColor(e.sub)||"#888"}"></span>${esc((e.sub||"?").split(" ")[0])}${e.mock?" mock":""} <span class="d">${e.d}d</span></span>`).join("")}</div>
-    </div>`;
-  }
-  /* confidence (RAG) per subject, topics from the test revision lists */
-  const topics=revTopics(), subs=Object.keys(topics);
-  let conf;
-  if(subs.length){
-    conf=subs.map(s=>{
-      const col=subjColor(s)||"#888"; let r=0,a=0,g=0;
-      const rows=topics[s].map(tp=>{
-        const v=rc[s+"::"+tp]||""; if(v==="r")r++;else if(v==="a")a++;else if(v==="g")g++;
-        const h=`'${_jsq(s)}','${_jsq(tp)}'`;
-        return `<div class="rtop${v==="g"?" g":""}"><span class="tn">${esc(tp)}</span><span class="rag">`+
-          `<button data-v="r" class="${v==="r"?"on":""}" title="Not confident" onclick="setRevConf(${h},'r')">✗</button>`+
-          `<button data-v="a" class="${v==="a"?"on":""}" title="Getting there" onclick="setRevConf(${h},'a')">~</button>`+
-          `<button data-v="g" class="${v==="g"?"on":""}" title="Confident" onclick="setRevConf(${h},'g')">✓</button>`+
-          `</span></div>`;
-      }).join("");
-      return `<div class="rsub"><div class="rsub-h"><span class="dot" style="background:${col}"></span><span class="nm">${esc(s)}</span>`+
-        `<span class="cnt"><b style="color:#4a9e6e">${g}</b>✓ <b style="color:#d4aa30">${a}</b>~ <b style="color:#e85c5c">${r}</b>✗</span></div>${rows}</div>`;
-    }).join("");
+  const cd=next?`<div class="rev-cd"><div class="nextlbl">${next.mock?"Next mock in":"Next exam in"}</div><div class="big">${next.d}<span class="u"> day${next.d===1?"":"s"}</span></div><div class="nextex">${esc(next.paper)} · ${new Date(next.date+"T12:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})}</div><div class="exam-row">${all.slice(0,12).map(e=>`<span class="exam-chip${e.d<=14?" soon":""}"><span class="dot" style="background:${subjColor(e.sub)||"#888"}"></span>${esc(subShort(e.sub||"?").split(" ")[0])}${e.mock?" mock":""} <span class="d">${e.d}d</span></span>`).join("")}</div></div>`:"";
+  const tabs=`<div class="rev-subtabs">${REV_SUBJECTS.map(s=>`<button class="rst${s===_revSub?" ac":""}" style="--sc:${subjColor(s)||"#888"}" onclick="setRevSub('${_jsq(s)}')">${esc(subShort(s))}</button>`).join("")}</div>`;
+  const sub=_revSub; let panel="";
+  if(sub==="Mathematics"){
+    panel=`${_revStatusCard(sub)}<div class="rev-sec"><h3>∑ Maths — on iolomaths.co.uk</h3><div class="sub">You revise maths on the site — bring your progress in here.</div><a class="rtool" href="https://iolomaths.co.uk" target="_blank" rel="noopener"><span class="ic" style="background:#1e2a44;color:#7aa8e0">∑</span><span><div class="tt">Open iolomaths.co.uk ↗</div><div class="ds">Dashboard: predicted grade, RAG chapters, weekly summary, progress report</div></span><span class="go">↗</span></a><h4 class="rv-stage">Daily-summary prompt</h4><div class="sub">Copy this, open a chat with me and paste it with a screenshot of your dashboard — I'll summarise the day + where you are, to drop in the log below.</div>${_promptBox("mprompt",MATHS_PROMPT)}</div>${_revLogBlock(sub)}${_revPapers(sub,"📊 Mock &amp; timed-paper scores","Log timed papers to watch your % climb","e.g. Pure 1 — June 2022")}${_revRagOne(sub)}`;
+  } else if(sub==="Geography"){
+    panel=`${_revStatusCard(sub)}<div class="rev-sec"><h3>◆ Geography — questions &amp; marking</h3><div class="sub">6 &amp; 10-markers with me (2027 grids, PEEELHEEL), plus physical papers.</div>${_promptBox("gprompt",GEOG_PROMPT)}</div>${_revPapers(sub,"📄 Physical papers &amp; scores","Log each physical paper — track your % climbing","e.g. Paper 3 — specimen")}${_revLogBlock(sub)}${_revRagOne(sub)}`;
+  } else if(sub==="Drama"){
+    panel=`${_revStatusCard(sub)}${_dramaPanel()}${_revLogBlock(sub)}`;
   } else {
-    conf=`<div class="rev-empty">No topics yet. Build a test's revision list in <b>Plan → Tests &amp; Revision</b> and its topics appear here to rate ✗ / ~ / ✓.</div>`;
+    panel=`${_revStatusCard(sub)}<div class="rev-sec"><h3>🎛️ Music Tech</h3><div class="rev-empty">Tell me how you revise Music Tech — listening analysis, production logs, past papers? — and I'll build this out like the others.</div></div>${_revLogBlock(sub)}${_revRagOne(sub)}`;
   }
-  /* focus: red topics */
-  const reds=[]; subs.forEach(s=>topics[s].forEach(tp=>{ if((rc[s+"::"+tp]||"")==="r") reds.push((s.split(" ")[0])+" — "+tp); }));
-  const focus=reds.length?`<div class="rev-sec"><h3>🎯 Focus these first</h3><div class="sub">${reds.length} topic${reds.length===1?"":"s"} you marked "not confident"</div>${reds.slice(0,10).map(x=>`<div class="rtop"><span class="tn">${esc(x)}</span></div>`).join("")}</div>`:"";
-  /* past papers */
-  const papers=(_state.papers||[]).slice().sort((a,b)=>a.date<b.date?1:-1);
-  const plRows=papers.length?papers.map(p=>{ const pc=p.total>0?Math.round(p.score/p.total*100):0, c=_pcCol(pc);
-    return `<div class="pl-row"><span class="pl-lbl">${esc(p.label)} <span class="s">· ${esc((p.sub||"").split(" ")[0])} · ${new Date(p.date+"T12:00").toLocaleDateString("en-GB",{day:"numeric",month:"short"})}</span></span>`+
-      `<span class="pl-bar"><i style="width:${pc}%;background:${c}"></i></span><span class="pl-pc" style="color:${c}">${pc}%</span>`+
-      `<span class="pl-x" title="delete" onclick="delPaper('${p.id}')">✕</span></div>`;
-  }).join(""):`<div class="rev-empty">No papers logged yet. Add one after each practice paper and watch your % climb.</div>`;
-  const subOpts=(typeof SUBJECTS_SET!=="undefined"?SUBJECTS_SET:["Mathematics","Geography","Drama","Music Tech"]).map(s=>`<option value="${esc(s)}">${esc(s.split(" ")[0])}</option>`).join("");
-  const pl=`<div class="rev-sec"><h3>📊 Past papers &amp; scores</h3><div class="sub">Log each practice paper — track your % climbing</div>
-    <div class="pl-form">
-      <select id="pl-sub">${subOpts}</select>
-      <input class="lbl" id="pl-lbl" type="text" placeholder="e.g. Pure 1 — June 2022" onkeydown="if(event.key==='Enter')addPaper()">
-      <input class="sc" id="pl-score" type="number" min="0" step="0.5" placeholder="score">
-      <input class="sc" id="pl-total" type="number" min="1" step="1" placeholder="max">
-      <button class="pl-add" onclick="addPaper()">+ Add</button>
-    </div>${plRows}</div>`;
-  const tools=`<div class="rev-sec"><h3>🧰 Revise now</h3><div class="rev-tools">
-    <a class="rtool" href="https://iolomaths.co.uk" target="_blank" rel="noopener"><span class="ic" style="background:#1e2a44;color:#7aa8e0">∑</span><span><div class="tt">Maths practice — iolomaths.co.uk</div><div class="ds">Your Edexcel 9MA0 question app</div></span><span class="go">↗</span></a>
-    <div class="rtool"><span class="ic" style="background:#13241a;color:#5fae7e">◆</span><span><div class="tt">Geography 6 &amp; 10-markers</div><div class="ds">Ask Claude in chat for exam-style questions — marked to the 2027 grids (A / B+C) with PEEELHEEL feedback</div></span></div>
-    <div class="rtool"><span class="ic" style="background:#2a1e34;color:#b98fd0">✎</span><span><div class="tt">Do it from memory, then check</div><div class="ds">Active recall + past papers beat re-reading. Hit your red topics first, space it out.</div></span></div>
-  </div></div>`;
-  host.innerHTML=`<div class="rev-wrap">${cd}
-    <div class="rev-sec"><h3>✅ Topic confidence</h3><div class="sub">Rate each topic ✗ / ~ / ✓. Revise the reds first.</div>${conf}</div>
-    ${focus}${pl}${tools}</div>`;
+  host.innerHTML=`<div class="rev-wrap">${cd}${tabs}${panel}</div>`;
 }
 
 function refreshAll(){ reconcileSlots(); render(); renderStats(); renderSetWeek(); renderTests(); renderWeeklyReview(); renderCalendar(); renderFreePeriodPrompt(); renderKitCustom(); renderCustomLists(); initKits(); renderKitPrompts(); renderHistory(); renderSatchel(); _focusRender(); try{renderRevision();}catch(e){} }
