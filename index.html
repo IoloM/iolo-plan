@@ -743,6 +743,12 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
 .ck-row.done .ck-eh{opacity:.45}
 .ck-cnt b{color:var(--muted)}
 .rvpace-sec{padding-top:12px;padding-bottom:12px}
+.rev-phase{display:flex;align-items:flex-start;gap:11px;background:var(--card);border:1px solid var(--bord);border-left:3px solid #7aa8e0;border-radius:11px;padding:12px 15px}
+.rev-phase.exams{border-left-color:#e85c5c}
+.rev-phase .rp-ic{font-size:1.1rem;line-height:1.25;flex:none}
+.rev-phase .rp-t{font-size:.84rem;color:var(--txt);font-weight:600}
+.rev-phase .rp-t b{color:var(--txt-strong);font-weight:800}
+.rev-phase .rp-s{font-size:.64rem;color:var(--dim);margin-top:2px;line-height:1.5}
 .rvp-tot{margin-top:12px;padding-top:11px;border-top:1px solid var(--bord)}
 .rvp-totline{font-size:.72rem;color:var(--muted);margin-bottom:6px}
 .rvp-totline b{color:var(--txt-strong);font-size:.84rem}
@@ -1196,7 +1202,7 @@ const CUSTOM_KEY = "iolo_custom_tasks";
    (guarded — some webviews block it). The durable copy is ~/iolo-plan/state.json
    via the /state endpoint; newest timestamp wins on load. */
 const MASTER="iolo_plan_master";
-const BUILD="2026-12-09a-rev-itemhours";   /* bump each deploy; logged to console so we can tell which code a device is running */
+const BUILD="2026-12-09b-mock-phase";   /* bump each deploy; logged to console so we can tell which code a device is running */
 function _diag(m){ try{ console.log("[plan]", m); }catch(e){} }  /* console-only now; the on-screen #diag line was removed */
 /* ?fresh — discard THIS device's cached planner copy and reload clean from the cloud
    (use when a device is stuck showing stale data). Only clears our own key. */
@@ -4148,7 +4154,14 @@ function _sumListEst(keys,onlyDone){ let s=0; keys.forEach(k=>{ _rlist(k).forEac
 function _subjPlanned(sub){ return _sumListEst(_subjKeys(sub),false); }
 function _subjDone(sub){ return _sumListEst(_subjKeys(sub),true); }
 function _revLogged(sub){ return Math.round((_state.revLog||[]).filter(l=>l.sub===sub).reduce((a,l)=>a+(+l.h||0),0)*4)/4; }
-function _examFor(sub){ const ms=getTests().filter(t=>!t.finished&&t.date&&t.sub===sub).map(t=>({date:t.date,mock:true})); const rs=REAL_EXAMS.filter(e=>e.sub===sub).map(e=>({date:e.date,mock:false})); const f=[...ms,...rs].map(e=>({...e,n:_daysTo(e.date)})).filter(e=>e.n>=0).sort((a,b)=>a.n-b.n); return f[0]||null; }
+/* ---- MOCKS vs REAL EXAMS phase: target the Jan mocks now, auto-roll to summer exams when they're done ---- */
+function _matchSub(ti){ ti=(ti||"").toLowerCase(); for(const s of REV_SUBJECTS){ if(ti.includes(subShort(s).toLowerCase())||ti.includes(s.toLowerCase())) return s; } return null; }
+function _mockExams(){ const out=[]; (_state.events||[]).forEach(e=>{ if(/\bmock\b/i.test(e.t||"")){ const sub=_matchSub(e.t); const date=(e.s||"").slice(0,10); if(sub&&date) out.push({sub,paper:e.t,date,mock:true}); } }); getTests().forEach(t=>{ if(!t.finished&&t.date&&/\bmock\b/i.test(t.title||"")){ const sub=t.sub||_matchSub(t.title); if(sub) out.push({sub,paper:t.title,date:t.date,mock:true}); } }); return out; }
+function _mocksLeft(){ return _mockExams().some(e=>_daysTo(e.date)>=0); }
+function _revPhase(){ return _mocksLeft()?"mocks":"exams"; }
+function _mockRange(){ const ds=_mockExams().map(e=>e.date).filter(Boolean).sort(); if(!ds.length) return "in January"; const fend=new Date(ds[ds.length-1]+"T12:00").toLocaleDateString("en-GB",{day:"numeric",month:"short"}); return ds[0]===ds[ds.length-1]?fend:`${new Date(ds[0]+"T12:00").toLocaleDateString("en-GB",{day:"numeric"})}–${fend}`; }
+function _targetSet(){ return _revPhase()==="mocks"?_mockExams():REAL_EXAMS.map(e=>({...e,mock:false})); }
+function _examFor(sub){ let set=_targetSet().filter(e=>e.sub===sub); if(!set.length) set=REAL_EXAMS.filter(e=>e.sub===sub).map(e=>({...e,mock:false})); const f=set.map(e=>({...e,n:_daysTo(e.date)})).filter(e=>e.n>=0).sort((a,b)=>a.n-b.n); return f[0]||null; }
 function _perWeek(sub,hoursLeft){ const ex=_examFor(sub); if(!ex||hoursLeft<=0) return 0; return Math.round(hoursLeft/Math.max(ex.n/7,1/7)*10)/10; }
 /* per-item hours now live ON each checklist item (revLists) — see addRevListItem / setRevListEst */
 function _revFreeWeek(){ let f=0; try{ _weekDays().forEach(ds=>{ const c=_freeCap(ds); if(c!=null) f+=c; }); }catch(e){} return Math.round(f*4)/4; }
@@ -4173,10 +4186,11 @@ function _dramaPanel(){ return `<div class="rev-sec"><h3>🎭 OCG — Our Countr
 function renderRevision(){
   const host=document.getElementById("view-revision"); if(!host) return;
   if(REV_SUBJECTS.indexOf(_revSub)<0) _revSub="Mathematics";
-  const mocks=getTests().filter(t=>!t.finished&&t.date).map(t=>({sub:t.sub,paper:t.title,date:t.date,mock:true}));
-  const all=[...mocks,...REAL_EXAMS].map(e=>({...e,d:_daysTo(e.date)})).filter(e=>e.d>=0).sort((a,b)=>a.d-b.d);
-  const next=all[0];
-  const cd=next?`<div class="rev-cd"><div class="nextlbl">${next.mock?"Next mock in":"Next exam in"}</div><div class="big">${next.d}<span class="u"> day${next.d===1?"":"s"}</span></div><div class="nextex">${esc(next.paper)} · ${new Date(next.date+"T12:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})}</div><div class="exam-row">${all.slice(0,12).map(e=>`<span class="exam-chip${e.d<=14?" soon":""}"><span class="dot" style="background:${subjColor(e.sub)||"#888"}"></span>${esc(subShort(e.sub||"?").split(" ")[0])}${e.mock?" mock":""} <span class="d">${e.d}d</span></span>`).join("")}</div></div>`:"";
+  const phase=_revPhase();
+  const perSub=REV_SUBJECTS.map(s=>{ const x=_examFor(s); return x?{...x,sub:s,d:x.n}:null; }).filter(Boolean).sort((a,b)=>a.d-b.d);
+  const next=perSub[0];
+  const banner=`<div class="rev-phase ${phase}"><span class="rp-ic">${phase==="mocks"?"📘":"📗"}</span><div><div class="rp-t">Revising for: <b>${phase==="mocks"?"January mocks":"Summer exams"}</b></div><div class="rp-s">${phase==="mocks"?`Your mocks run ${esc(_mockRange())} — everything below is geared to them. When they're done this rolls over to your summer exams automatically, and keeps every item you've done and not done.`:"Mocks done ✓ — now counting down to the summer exams. All your revision items carried over."}</div></div></div>`;
+  const cd=next?`<div class="rev-cd"><div class="nextlbl">${next.mock?"Next mock in":"Next exam in"}</div><div class="big">${next.d}<span class="u"> day${next.d===1?"":"s"}</span></div><div class="nextex">${esc(next.paper)} · ${new Date(next.date+"T12:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})}</div><div class="exam-row">${perSub.map(e=>`<span class="exam-chip${e.d<=14?" soon":""}"><span class="dot" style="background:${subjColor(e.sub)||"#888"}"></span>${esc(subShort(e.sub||"?").split(" ")[0])}${e.mock?" mock":""} <span class="d">${e.d}d</span></span>`).join("")}</div></div>`:"";
   const tabs=`<div class="rev-subtabs">${REV_SUBJECTS.map(s=>{ const ex=_examFor(s); return `<button class="rst${s===_revSub?" ac":""}" style="--sc:${subjColor(s)||"#888"}" onclick="setRevSub('${_jsq(s)}')">${esc(subShort(s))}${ex?`<span class="rst-d">${ex.n}d</span>`:""}</button>`; }).join("")}</div>`;
   const sub=_revSub; let panel="";
   if(sub==="Mathematics"){
@@ -4189,7 +4203,7 @@ function renderRevision(){
     panel=`${_revStatusCard(sub)}${_revToDo(sub,"List what you'll do and the hours each.","e.g. Listening analysis — Area of Study")}<div class="rev-sec"><h3>🎛️ Music Tech</h3><div class="rev-empty">Tell me how you revise Music Tech — listening analysis, production logs, past papers? — and I'll build this out like the others.</div></div>${_revLogBlock(sub)}${_revRagOne(sub)}`;
   }
   const _sy=window.scrollY;
-  host.innerHTML=`<div class="rev-wrap">${cd}${_revTally()}${tabs}${panel}</div>`;
+  host.innerHTML=`<div class="rev-wrap">${banner}${cd}${_revTally()}${tabs}${panel}</div>`;
   try{ window.scrollTo(0,_sy); }catch(e){}
   if(_revFocusId){ const _fe=document.getElementById(_revFocusId); _revFocusId=null; if(_fe){ try{ _fe.focus(); if(_fe.setSelectionRange&&typeof _fe.value==="string") _fe.setSelectionRange(_fe.value.length,_fe.value.length); }catch(e){} } }
 }
