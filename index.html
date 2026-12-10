@@ -1211,7 +1211,7 @@ const CUSTOM_KEY = "iolo_custom_tasks";
    (guarded — some webviews block it). The durable copy is ~/iolo-plan/state.json
    via the /state endpoint; newest timestamp wins on load. */
 const MASTER="iolo_plan_master";
-const BUILD="2026-12-09c-rev-lean";   /* bump each deploy; logged to console so we can tell which code a device is running */
+const BUILD="2026-12-09d-mt-papers";   /* bump each deploy; logged to console so we can tell which code a device is running */
 function _diag(m){ try{ console.log("[plan]", m); }catch(e){} }  /* console-only now; the on-screen #diag line was removed */
 /* ?fresh — discard THIS device's cached planner copy and reload clean from the cloud
    (use when a device is stuck showing stale data). Only clears our own key. */
@@ -4086,10 +4086,10 @@ function renderSatchel(){
 /* ════════ BOOT ════════ */
 /* ════════ REVISION VIEW ════════ */
 const REAL_EXAMS=[
-  {sub:"Music Technology",paper:"Music Tech — Listening (8MT0/03)",date:"2027-05-12"},
+  {sub:"Music Technology",paper:"Music Tech — Listening (9MT0/03)",date:"2027-05-12"},
   {sub:"Geography",paper:"Geography Paper 3 — Physical (9696/31)",date:"2027-05-14"},
   {sub:"Drama",paper:"Drama — Written (7262/W)",date:"2027-05-17"},
-  {sub:"Music Technology",paper:"Music Tech — Producing (8MT0/04)",date:"2027-05-21"},
+  {sub:"Music Technology",paper:"Music Tech — Producing (9MT0/04)",date:"2027-05-21"},
   {sub:"Geography",paper:"Geography Paper 4 — Human (9696/41)",date:"2027-05-21"},
   {sub:"Mathematics",paper:"Maths — Pure 1 (9MA0/01)",date:"2027-05-26"},
   {sub:"Mathematics",paper:"Maths — Pure 2 (9MA0/02)",date:"2027-06-09"},
@@ -4158,6 +4158,7 @@ window.saveRevStatus=function(sub){ const el=document.getElementById("rvstat-inp
 window.addRevLog=function(sub){ const el=document.getElementById("rvlog-inp"); if(!el) return; const t=(el.value||"").trim(); const hEl=document.getElementById("rvlog-h"); const h=parseFloat(hEl&&hEl.value); if(!t&&!(h>0)) return; if(!Array.isArray(_state.revLog)) _state.revLog=[]; _state.revLog.push({id:"rl"+Date.now(),sub,date:dateStr(TODAY),text:t,h:(h>0?Math.round(h*4)/4:0)}); _persist(); _flash(); renderRevision(); };
 let _revFocusId=null;   /* id to re-focus after the next renderRevision (keeps the add box live) */
 const DRAMA_KEYS=["drama-ocg-scenes","drama-ocg-10m","drama-hedda-matrix","drama-hedda-essay","drama-lt-plans","drama-lt-essays"];
+const MT_KEYS=["mt-comp3-papers","mt-comp4-papers"];
 function _subjKeys(sub){ return sub==="Drama"?DRAMA_KEYS:["rev-"+String(sub).toLowerCase().replace(/[^a-z]+/g,"-").replace(/^-|-$/g,"")]; }
 function _sumListEst(keys,onlyDone){ let s=0; keys.forEach(k=>{ _rlist(k).forEach(i=>{ if(onlyDone&&!i.done) return; s+=(+i.est||0); }); }); return Math.round(s*4)/4; }
 function _subjPlanned(sub){ return _sumListEst(_subjKeys(sub),false); }
@@ -4177,11 +4178,11 @@ function _revFreeWeek(){ let f=0; try{ _weekDays().forEach(ds=>{ const c=_freeCa
 /* readiness = automatic, from stuff you already maintain: Maths/Geog topic RAG + Drama checklist ticks (no manual hours) */
 function _ragStats(sub){ const rc=_state.revConf||{}; const topics=revTopics()[sub]||[]; let g=0,a=0,r=0; topics.forEach(tp=>{ const v=rc[sub+"::"+tp]; if(v==="g")g++; else if(v==="a")a++; else if(v==="r")r++; }); return {total:topics.length,g,a,r,rated:g+a+r}; }
 function _checkStats(keys){ let d=0,t=0; keys.forEach(k=>{ const items=_rlist(k); t+=items.length; d+=items.filter(i=>i.done).length; }); return {t,d}; }
-function _readiness(sub){ if(sub==="Drama"){ const c=_checkStats(DRAMA_KEYS); return c.t?{pct:Math.round(c.d/c.t*100),lbl:`${c.d}/${c.t} done`,has:true}:{has:false}; } const rg=_ragStats(sub); if(rg.total) return {pct:Math.round(rg.g/rg.total*100),lbl:`${rg.g}/${rg.total} confident`,has:true}; return {has:false}; }
+function _readiness(sub){ if(sub==="Drama"){ const c=_checkStats(DRAMA_KEYS); return c.t?{pct:Math.round(c.d/c.t*100),lbl:`${c.d}/${c.t} done`,has:true}:{has:false}; } if(sub==="Music Technology"){ const c=_checkStats(MT_KEYS); return c.t?{pct:Math.round(c.d/c.t*100),lbl:`${c.d}/${c.t} papers`,has:true}:{has:false}; } const rg=_ragStats(sub); if(rg.total) return {pct:Math.round(rg.g/rg.total*100),lbl:`${rg.g}/${rg.total} confident`,has:true}; return {has:false}; }
 /* auto-pull the real tasks already in the planner (Satchel-synced) for this subject — upcoming, not done */
 function _revTasks(sub){ const d=gd(); const today=dateStr(TODAY); return [...TASKS,...getCustomTasks()].filter(t=>(t.sub||"")===sub && d[t.id]!==true && t.cat!=="reminder" && t.due && t.due>=today).map(t=>({t,due:t.due})).sort((a,b)=>a.due<b.due?-1:1); }
 function _revTasksBlock(sub){ const ts=_revTasks(sub); if(!ts.length) return ""; const rows=ts.slice(0,6).map(x=>{ const dd=new Date(x.due+"T12:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"}); const soon=_daysTo(x.due)<=7; return `<div class="rvtk-row"><span class="rvtk-dot" style="background:${subjColor(sub)||"#888"}"></span><span class="rvtk-t">${esc(x.t.title)}</span><span class="rvtk-d${soon?" soon":""}">${dd}</span></div>`; }).join(""); return `<div class="rev-sec"><h3>📌 Coming up — ${esc(subShort(sub))}</h3><div class="sub">Already in your planner (log time on these in 📅 Plan)</div>${rows}${ts.length>6?`<div class="ck-cnt">+${ts.length-6} more in Plan</div>`:""}</div>`; }
-function _revTally(){ const rows=REV_SUBJECTS.map(s=>({s,ex:_examFor(s),rd:_readiness(s)})); const bars=rows.map(r=>`<div class="rtly-row"><span class="rtly-nm" style="color:${subjColor(r.s)||"#999"}">${esc(subShort(r.s))}</span>${r.rd.has?`<span class="pl-bar rtly-bar"><i style="width:${r.rd.pct}%;background:${subjColor(r.s)||"#888"}"></i></span><span class="rtly-v">${r.rd.lbl}</span>`:`<span class="rtly-bar rtly-empty"></span><span class="rtly-v rtly-dash">not started</span>`}<span class="rtly-wk">${r.ex?r.ex.n+"d":""}</span></div>`).join(""); return `<div class="rev-sec rtly"><div class="rtly-head">How ready you are</div><div class="rtly-subh">Fills in automatically from your Maths topic RAG &amp; Drama checklists below — no typing needed</div>${bars}</div>`; }
+function _revTally(){ const rows=REV_SUBJECTS.map(s=>({s,ex:_examFor(s),rd:_readiness(s)})); const bars=rows.map(r=>`<div class="rtly-row"><span class="rtly-nm" style="color:${subjColor(r.s)||"#999"}">${esc(subShort(r.s))}</span>${r.rd.has?`<span class="pl-bar rtly-bar"><i style="width:${r.rd.pct}%;background:${subjColor(r.s)||"#888"}"></i></span><span class="rtly-v">${r.rd.lbl}</span>`:`<span class="rtly-bar rtly-empty"></span><span class="rtly-v rtly-dash">not started</span>`}<span class="rtly-wk">${r.ex?r.ex.n+"d":""}</span></div>`).join(""); return `<div class="rev-sec rtly"><div class="rtly-head">How ready you are</div><div class="rtly-subh">Fills in automatically from your topic ratings &amp; checklists below — no typing needed</div>${bars}</div>`; }
 window.delRevLog=function(id){ _state.revLog=(_state.revLog||[]).filter(x=>x.id!==id); _persist(); _flash(); renderRevision(); };
 window.addPaperFor=function(sub){ const lblEl=document.getElementById("pl-lbl"),scEl=document.getElementById("pl-score"),totEl=document.getElementById("pl-total"); const lbl=(lblEl?lblEl.value:"").trim(),sc=parseFloat(scEl&&scEl.value),tot=parseFloat(totEl&&totEl.value); if(!lbl||isNaN(sc)||isNaN(tot)||tot<=0){ if(lblEl&&!lbl) lblEl.focus(); return; } if(!Array.isArray(_state.papers)) _state.papers=[]; _state.papers.push({id:"pp"+Date.now(),sub,label:lbl,score:sc,total:tot,date:dateStr(TODAY)}); _persist(); _flash(); renderRevision(); };
 function _rlist(k){ if(!_state.revLists||typeof _state.revLists!=="object") _state.revLists={}; if(!Array.isArray(_state.revLists[k])) _state.revLists[k]=[]; return _state.revLists[k]; }
@@ -4197,6 +4198,7 @@ function _revPapers(sub,title,sublabel,ph){ const papers=(_state.papers||[]).fil
 function _promptBox(id,text){ return `<textarea id="${id}" class="rv-prompt" readonly rows="6">${esc(text)}</textarea><button class="pl-add" id="${id}-btn" onclick="copyPrompt('${id}')">📋 Copy prompt</button>`; }
 function _checklist(key,ph){ const items=_rlist(key); const ndone=items.filter(i=>i.done).length; const rows=items.map(i=>`<div class="ck-row${i.done?' done':''}"><span class="ck-box" onclick="toggleRevListItem('${key}','${i.id}')">${i.done?'✓':''}</span><span class="ck-t">${esc(i.text)}</span><span class="pl-x" onclick="delRevListItem('${key}','${i.id}')">✕</span></div>`).join(""); return `${rows}<div class="rvp-add"><input class="rvp-in" id="rli-${key}" type="text" placeholder="${esc(ph)}" onkeydown="if(event.key==='Enter')addRevListItem('${key}')"><button class="pl-add" onclick="addRevListItem('${key}')">+ Add</button></div>${items.length?`<div class="ck-cnt">${ndone}/${items.length} done</div>`:""}`; }
 function _dramaPanel(){ return `<div class="rev-sec"><h3>🎭 OCG — Our Country's Good</h3><div class="sub">Scene summary tables → then 10-marker practice</div><h4 class="rv-stage">1 · Scene summary tables</h4>${_checklist("drama-ocg-scenes","Add a scene, e.g. Act 1 Sc 1")}<h4 class="rv-stage">2 · 10-marker practice</h4>${_checklist("drama-ocg-10m","Add a 10-marker done / to do")}</div><div class="rev-sec"><h3>🎭 Hedda Gabler</h3><div class="sub">Character matrices → then essay planners</div><h4 class="rv-stage">1 · Character matrices</h4>${_checklist("drama-hedda-matrix","Add a character, e.g. Hedda")}<h4 class="rv-stage">2 · Essay planners</h4>${_checklist("drama-hedda-essay","e.g. Tesman essay, Brack essay")}</div><div class="rev-sec"><h3>🎭 Live Theatre</h3><div class="sub">Essay plans → then write the essays</div><h4 class="rv-stage">1 · Essay plans</h4>${_checklist("drama-lt-plans","Add a question to plan")}<h4 class="rv-stage">2 · Essays written</h4>${_checklist("drama-lt-essays","Add an essay you've written")}</div>`; }
+function _mtPanel(){ return `<div class="rev-sec"><h3>🎧 Component 3 — Listening &amp; Analysing</h3><div class="sub">Work through every past paper (9MT0/03) — tick each as you do it.</div>${_checklist("mt-comp3-papers","Add a paper, e.g. 2025")}</div><div class="rev-sec"><h3>🎚️ Component 4 — Producing &amp; Analysing</h3><div class="sub">Every past paper (9MT0/04) — tick each as you do it.</div>${_checklist("mt-comp4-papers","Add a paper, e.g. 2025")}</div>`; }
 function renderRevision(){
   const host=document.getElementById("view-revision"); if(!host) return;
   if(REV_SUBJECTS.indexOf(_revSub)<0) _revSub="Mathematics";
@@ -4213,6 +4215,8 @@ function renderRevision(){
     panel=`${_revTasksBlock(sub)}<div class="rev-sec"><h3>◆ Mark my work with me</h3><div class="sub">Copy this, start a chat with me, and paste your 6/10-marker answer — I mark it to the 2027 grids (PEEELHEEL).</div>${_promptBox("gmark",GEOG_MARK_PROMPT)}</div>${_revRagOne(sub)}`;
   } else if(sub==="Drama"){
     panel=`${_revTasksBlock(sub)}${_dramaPanel()}`;
+  } else if(sub==="Music Technology"){
+    panel=`${_revTasksBlock(sub)}${_mtPanel()}`;
   } else {
     panel=`${_revTasksBlock(sub)}${_revRagOne(sub)}`;
   }
