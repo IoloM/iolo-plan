@@ -852,6 +852,13 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
 .mmock-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:2px}
 .mmock-h h3{margin:0}
 .mmock-d{font-size:.64rem;font-weight:700;color:var(--dim);white-space:nowrap}
+.mgrp{font-size:.6rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#7aa8e0;margin:12px 0 2px;padding-top:8px;border-top:1px dashed var(--line)}
+.mgrp:first-of-type{border-top:0;padding-top:0;margin-top:4px}
+.mpaste{width:100%;box-sizing:border-box;min-height:92px;resize:vertical;background:var(--bg);border:1px solid var(--line);border-radius:10px;color:var(--txt);font:inherit;font-size:.72rem;line-height:1.4;padding:9px 11px;font-family:ui-monospace,Menlo,monospace}
+.mpaste:focus{outline:none;border-color:rgba(74,122,191,.5)}
+.mpaste-msg{font-size:.66rem;color:#8fcfa8;margin-top:6px;min-height:1em;line-height:1.4}
+.mpaste-row{display:flex;gap:8px;margin-top:8px}
+.mpaste-clr{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:8px;padding:6px 12px;font-size:.72rem;cursor:pointer}
 .pt-box{flex:0 0 auto;width:17px;height:17px;border:1.5px solid var(--bord2);border-radius:5px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#4a9e6e;font-size:.72rem;font-weight:800}
 .pt-dot{flex:0 0 auto;width:8px;height:8px;border-radius:50%}
 .pt-t{flex:1 1 auto;color:var(--txt);line-height:1.3}
@@ -1309,7 +1316,7 @@ const CUSTOM_KEY = "iolo_custom_tasks";
    (guarded — some webviews block it). The durable copy is ~/iolo-plan/state.json
    via the /state endpoint; newest timestamp wins on load. */
 const MASTER="iolo_plan_master";
-const BUILD="2026-12-12d-maths-split";   /* bump each deploy; logged to console so we can tell which code a device is running */
+const BUILD="2026-12-12e-maths-chapters";   /* bump each deploy; logged to console so we can tell which code a device is running */
 function _diag(m){ try{ console.log("[plan]", m); }catch(e){} }  /* console-only now; the on-screen #diag line was removed */
 /* ?fresh — discard THIS device's cached planner copy and reload clean from the cloud
    (use when a device is stuck showing stale data). Only clears our own key. */
@@ -4211,15 +4218,13 @@ function _jsq(s){ return String(s).replace(/\\/g,"\\\\").replace(/'/g,"\\'"); }
 const MOCK_SPEC={
   "Mathematics":[
     {mock:"Pure", title:"Maths Pure mock", date:"2027-01-13", topics:[
-      "Algebra & functions (Y1 Ch1–4)","Coordinate geometry (Y1 Ch5–6)","Binomial expansion & algebraic methods (Y1 Ch7–8)",
-      "Trigonometry (Y1 Ch9–10)","Vectors (Y1 Ch11)","Differentiation & integration (Y1 Ch12–13)","Exponentials & logarithms (Y1 Ch14)",
-      "Algebraic methods & partial fractions (Y2 Ch1)","Functions & graphs — modulus (Y2 Ch2)","Sequences & series (Y2 Ch3)",
-      "Binomial expansion (Y2 Ch4)","Radians & trigonometry (Y2 Ch5–7)","Parametric equations (Y2 Ch8)"]},
+      {t:"Algebraic expressions (Y1)",g:"Pure · Year 1 (Ch1–14)"},{t:"Quadratics (Y1)",g:"Pure · Year 1 (Ch1–14)"},{t:"Equations & inequalities (Y1)",g:"Pure · Year 1 (Ch1–14)"},{t:"Graphs & transformations (Y1)",g:"Pure · Year 1 (Ch1–14)"},{t:"Straight line graphs (Y1)",g:"Pure · Year 1 (Ch1–14)"},{t:"Circles (Y1)",g:"Pure · Year 1 (Ch1–14)"},{t:"Algebraic methods (Y1)",g:"Pure · Year 1 (Ch1–14)"},{t:"The binomial expansion (Y1)",g:"Pure · Year 1 (Ch1–14)"},{t:"Trigonometric ratios (Y1)",g:"Pure · Year 1 (Ch1–14)"},{t:"Trig identities & equations (Y1)",g:"Pure · Year 1 (Ch1–14)"},{t:"Vectors (Y1)",g:"Pure · Year 1 (Ch1–14)"},{t:"Differentiation (Y1)",g:"Pure · Year 1 (Ch1–14)"},{t:"Integration (Y1)",g:"Pure · Year 1 (Ch1–14)"},{t:"Exponentials & logarithms (Y1)",g:"Pure · Year 1 (Ch1–14)"},
+      {t:"Algebraic methods & partial fractions (Y2)",g:"Pure · Year 2 (Ch1–8)"},{t:"Functions & graphs (Y2)",g:"Pure · Year 2 (Ch1–8)"},{t:"Sequences & series (Y2)",g:"Pure · Year 2 (Ch1–8)"},{t:"Binomial expansion (Y2)",g:"Pure · Year 2 (Ch1–8)"},{t:"Radians (Y2)",g:"Pure · Year 2 (Ch1–8)"},{t:"Trigonometric functions (Y2)",g:"Pure · Year 2 (Ch1–8)"},{t:"Trigonometry & modelling (Y2)",g:"Pure · Year 2 (Ch1–8)"},{t:"Parametric equations (Y2)",g:"Pure · Year 2 (Ch1–8)"}]},
     {mock:"Stats & Mechanics", title:"Maths Stats & Mechanics mock", date:"2027-01-18", topics:[
-      "Data collection & sampling (Y1)","Measures of location & spread (Y1)","Data representation (Y1)","Correlation & regression (Y1 + Y2)",
-      "Probability & conditional probability (Y1 + Y2)","Binomial distribution (Y1)","Hypothesis testing — binomial (Y1)","Normal distribution (Y2)",
-      "Modelling & constant acceleration / SUVAT (Y1)","Forces & Newton's laws (Y1)","Variable acceleration (Y1)","Moments (Y2)",
-      "Forces at angles — resolving & friction (Y2)","Further kinematics — projectiles & vectors (Y2)"]},
+      {t:"Data collection (Y1)",g:"Statistics · Year 1"},{t:"Measures of location & spread (Y1)",g:"Statistics · Year 1"},{t:"Representations of data (Y1)",g:"Statistics · Year 1"},{t:"Correlation (Y1)",g:"Statistics · Year 1"},{t:"Probability (Y1)",g:"Statistics · Year 1"},{t:"Statistical distributions (Y1)",g:"Statistics · Year 1"},{t:"Hypothesis testing (Y1)",g:"Statistics · Year 1"},
+      {t:"Regression & correlation (Y2)",g:"Statistics · Year 2"},{t:"Conditional probability (Y2)",g:"Statistics · Year 2"},{t:"The normal distribution (Y2)",g:"Statistics · Year 2"},
+      {t:"Modelling in mechanics (Y1)",g:"Mechanics · Year 1"},{t:"Constant acceleration (Y1)",g:"Mechanics · Year 1"},{t:"Forces & motion (Y1)",g:"Mechanics · Year 1"},{t:"Variable acceleration (Y1)",g:"Mechanics · Year 1"},
+      {t:"Moments (Y2)",g:"Mechanics · Year 2"},{t:"Forces & friction (Y2)",g:"Mechanics · Year 2"},{t:"Projectiles (Y2)",g:"Mechanics · Year 2"},{t:"Applications of forces (Y2)",g:"Mechanics · Year 2"},{t:"Further kinematics (Y2)",g:"Mechanics · Year 2"}]},
   ],
   "Geography":[
     {mock:"Physical", title:"Geography Physical mock", date:"2027-01-07", topics:[
@@ -4244,9 +4249,10 @@ const MATHS_PAPERS={
   "stats":["2020 Stats & Mechanics","2022 Stats & Mechanics","2023 Stats & Mechanics","2024 Stats & Mechanics"],
 };
 function _mocksFor(sub){ return MOCK_SPEC[sub]||[]; }
+function _topicName(tp){ return (tp&&typeof tp==="object")?tp.t:tp; }   /* topics may be strings or {t,g} */
 function revTopics(){
   const bySub={};
-  const add=(s,tp)=>{ if(!tp) return; (bySub[s]=bySub[s]||[]); if(bySub[s].indexOf(tp)<0) bySub[s].push(tp); };
+  const add=(s,tp)=>{ const nm=_topicName(tp); if(!nm) return; (bySub[s]=bySub[s]||[]); if(bySub[s].indexOf(nm)<0) bySub[s].push(nm); };
   Object.keys(MOCK_SPEC).forEach(s=>_mocksFor(s).forEach(m=>(m.topics||[]).forEach(tp=>add(s,tp))));
   getTests().forEach(t=>{ if(t.finished) return; const s=t.sub||"Other"; (t.items||[]).forEach(it=>add(s,it.topic)); });
   return bySub;
@@ -4469,7 +4475,7 @@ window.setMathsEst=function(key,v){ const m=_mp(key); const n=parseFloat(v); m.e
 window.addMathsSpent=function(key,delta){ const m=_mp(key); m.s=Math.max(0,Math.round(((+m.s||0)+delta)*4)/4); _persist(); _flash(); renderRevision(); };
 window.delMathsPaper=function(grp,text){ const k="maths-pp-"+grp; _state.revLists[k]=_rlist(k).filter(i=>i.text!==text); if(_state.mathsProg) delete _state.mathsProg["pp::"+text]; _persist(); _flash(); renderRevision(); };
 function _mathsPapers(grp){ return _rlist("maths-pp-"+grp).map(i=>i.text); }
-function _mathsKeys(){ const keys=[]; _mocksFor("Mathematics").forEach(m=>m.topics.forEach(tp=>keys.push("Mathematics::"+tp))); ["pure","stats"].forEach(g=>_mathsPapers(g).forEach(p=>keys.push("pp::"+p))); return keys; }
+function _mathsKeys(){ const keys=[]; _mocksFor("Mathematics").forEach(m=>m.topics.forEach(tp=>keys.push("Mathematics::"+_topicName(tp)))); ["pure","stats"].forEach(g=>_mathsPapers(g).forEach(p=>keys.push("pp::"+p))); return keys; }
 function _mathsTotals(){ let e=0,s=0,done=0,tot=0; _mathsKeys().forEach(k=>{ const m=_mp(k); e+=(+m.e||0); s+=(+m.s||0); tot++; if(m.d) done++; }); return {e,s,done,tot}; }
 function _mathsTaskRow(key,label,rag,del){ const m=_mp(key); const id=_mpId(key); const spent=+m.s||0;
   const ragHtml=rag?`<span class="rag mrag">${["r","a","g"].map(v=>`<button data-v="${v}" class="${rag.v===v?"on":""}" title="${v==='r'?'Not confident':v==='a'?'Getting there':'Confident'}" onclick="setRevConf('Mathematics','${_jsq(rag.topic)}','${v}')">${v==='r'?'✗':v==='a'?'~':'✓'}</button>`).join("")}</span>`:"";
@@ -4482,13 +4488,59 @@ function _mathsPaperGroup(grp){ const papers=_mathsPapers(grp); const key="maths
 function _mathsPanel(){
   const rc=_state.revConf||{}; const mocks=_mocksFor("Mathematics"); const t=_mathsTotals();
   const link=`<div class="rev-sec"><h3>∑ Revise on iolomaths.co.uk</h3><a class="rtool" href="https://iolomaths.co.uk" target="_blank" rel="noopener"><span class="ic" style="background:#1e2a44;color:#7aa8e0">∑</span><span><div class="tt">Open iolomaths.co.uk ↗</div><div class="ds">Do the questions for each topic, then past papers</div></span><span class="go">↗</span></a></div>`;
-  const totstrip=`<div class="rev-sec mtot"><div class="mtot-h">⏱ Maths time</div><div class="mtot-row"><span><b>${_fmtHrs(t.s)}</b> done</span><span class="pl-sep">of</span><span><b>${_fmtHrs(t.e)}</b> needed</span><span class="pl-bar mtot-bar"><i style="width:${t.e?Math.min(100,Math.round(t.s/t.e*100)):0}%"></i></span></div><div class="mtot-sub">${t.done}/${t.tot} tasks done · set each task's hours (or run the iolomaths time prompt below) to fill the total</div></div>`;
+  const totstrip=`<div class="rev-sec mtot"><div class="mtot-h">⏱ Maths time</div><div class="mtot-row"><span><b>${_fmtHrs(t.s)}</b> done</span><span class="pl-sep">of</span><span><b>${_fmtHrs(t.e)}</b> needed</span><span class="pl-bar mtot-bar"><i style="width:${t.e?Math.min(100,Math.round(t.s/t.e*100)):0}%"></i></span></div><div class="mtot-sub">${t.done}/${t.tot} tasks done · paste an iolomaths summary below and your hours & confidence update automatically</div></div>`;
   const sections=mocks.map(m=>{ const grp=m.mock==="Pure"?"pure":"stats"; const ex=_daysTo(m.date);
-    const topicRows=m.topics.map(tp=>_mathsTaskRow("Mathematics::"+tp,tp,{topic:tp,v:rc["Mathematics::"+tp]||""},"")).join("");
-    return `<div class="rev-sec mmock"><div class="mmock-h"><h3>${m.mock==="Pure"?'📘':'📊'} ${esc(m.mock)} mock</h3><span class="mmock-d">${new Date(m.date+"T12:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})}${ex>=0?` · ${ex}d`:''}</span></div><h4 class="rv-stage">Topics — do the iolomaths questions · rate confidence · log time</h4>${topicRows}<h4 class="rv-stage">Past papers</h4>${_mathsPaperGroup(grp)}</div>`; }).join("");
-  const prompts=`<div class="rev-sec"><h3>🔧 iolomaths prompts</h3><div class="sub">Paste each into a Claude Code session on your maths site (IoloM/maths-practice) to build the feature. Then paste what it outputs back to me here.</div><h4 class="rv-stage">1 · Revision summary → ticks off & logs time</h4>${_promptBox("mprompt1",MATHS_SUMMARY_PROMPT)}<h4 class="rv-stage">2 · Time per sub-chapter / exercise → fills the hours</h4>${_promptBox("mprompt2",MATHS_TIME_PROMPT)}</div>`;
-  return `${totstrip}${link}${sections}${prompts}`;
+    let lastG=null, topicRows="";
+    m.topics.forEach(tp=>{ const nm=_topicName(tp), g=(tp&&tp.g)||""; if(g&&g!==lastG){ topicRows+=`<div class="mgrp">${esc(g)}</div>`; lastG=g; } topicRows+=_mathsTaskRow("Mathematics::"+nm,nm,{topic:nm,v:rc["Mathematics::"+nm]||""},""); });
+    return `<div class="rev-sec mmock"><div class="mmock-h"><h3>${m.mock==="Pure"?'📘':'📊'} ${esc(m.mock)} mock</h3><span class="mmock-d">${new Date(m.date+"T12:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})}${ex>=0?` · ${ex}d`:''}</span></div><h4 class="rv-stage">Chapters — do the iolomaths questions · rate confidence · log time</h4>${topicRows}<h4 class="rv-stage">Past papers</h4>${_mathsPaperGroup(grp)}</div>`; }).join("");
+  const paste=`<div class="rev-sec"><h3>⬇ Paste iolomaths summary</h3><div class="sub">Tap "Copy summary" on iolomaths, paste it here, and your hours done + confidence update instantly. Accepts the summary block and/or the time block.</div><textarea id="mpaste" class="mpaste" placeholder="IOLO MATHS SUMMARY v1&#10;date: …&#10;topics:&#10;- Quadratics (Y1) | mins:30 | qs:12 | acc:80&#10;…&#10;END"></textarea><div id="mpaste-msg" class="mpaste-msg">${esc(_mPasteMsg||"")}</div><div class="mpaste-row"><button class="pl-add" onclick="applyMathsPaste()">Update from paste</button><button class="mpaste-clr" onclick="_mPasteMsg='';document.getElementById('mpaste').value='';document.getElementById('mpaste-msg').textContent='';">Clear</button></div></div>`;
+  return `${totstrip}${link}${sections}${paste}`;
 }
+/* ── paste parser: IOLO MATHS SUMMARY v1 / IOLO MATHS TIME v1 → update spent, RAG, est ── */
+let _mPasteMsg="";
+const _MSTOP=new Set(["the","and","of","a","an","in","to","on","y1","y2","year","1","2"]);
+function _normName(s){ return (s||"").toLowerCase().replace(/\([^)]*\)/g," ").replace(/[^a-z0-9]+/g," ").replace(/\s+/g," ").trim(); }
+function _mToks(s){ return _normName(s).split(" ").filter(w=>w&&!_MSTOP.has(w)); }
+function _yearHint(s){ s=(s||"").toLowerCase(); if(/\(y2\)|\by2\b|year\s*2/.test(s)) return "Y2"; if(/\(y1\)|\by1\b|year\s*1/.test(s)) return "Y1"; return ""; }
+function _mathsTopicList(){ const out=[]; _mocksFor("Mathematics").forEach(m=>m.topics.forEach(tp=>{ const nm=_topicName(tp); out.push({key:"Mathematics::"+nm, name:nm, toks:_mToks(nm), year:_yearHint(nm)}); })); return out; }
+function _matchMathsTopic(raw){
+  const list=_mathsTopicList(); const q=_mToks(raw); if(!q.length) return null; const ry=_yearHint(raw); const qs=new Set(q);
+  let best=null,bestScore=-1;
+  list.forEach(t=>{ const p=t.toks; if(!p.length) return; const small=p.length<=q.length?p:q, bigSet=p.length<=q.length?qs:new Set(p);
+    let inter=0; small.forEach(w=>{ if(bigSet.has(w)) inter++; });
+    if(inter!==small.length) return;               // require the shorter name fully contained
+    let score=inter*10 - Math.abs(p.length-q.length) + (ry&&t.year===ry?5:0) - (ry&&t.year&&t.year!==ry?5:0);
+    if(score>bestScore){ bestScore=score; best=t; }
+  });
+  return best;
+}
+window.applyMathsPaste=function(){
+  const ta=document.getElementById('mpaste'); const txt=ta?ta.value:"";
+  if(!txt.trim()){ _mPasteMsg="Paste a summary first."; renderRevision(); return; }
+  let mode=null, sumUpd=0, timeUpd=0; const unmatched=[];
+  txt.split(/\r?\n/).forEach(ln=>{
+    const L=ln.trim();
+    if(/^IOLO MATHS SUMMARY/i.test(L)){ mode="sum"; return; }
+    if(/^IOLO MATHS TIME/i.test(L)){ mode="time"; return; }
+    if(!/^[-•]/.test(L)) return;                    // only item lines
+    const parts=L.replace(/^[-•]\s*/,"").split("|").map(x=>x.trim());
+    const name=parts[0]; if(!name) return;
+    const tp=_matchMathsTopic(name); if(!tp){ unmatched.push(name); return; }
+    const f={}; parts.slice(1).forEach(p=>{ const mm=p.match(/^([a-z_]+)\s*:\s*(.+)$/i); if(mm) f[mm[1].toLowerCase()]=mm[2].trim(); });
+    const m=_mp(tp.key);
+    if(mode==="time"){ const em=parseFloat(f.est_min); if(!isNaN(em)&&em>0){ m.e=Math.max(0.25,Math.round(em/60*4)/4); timeUpd++; } }
+    else { const mins=parseFloat(f.mins); let did=false;
+      if(!isNaN(mins)&&mins>0){ m.s=Math.round(((+m.s||0)+mins/60)*4)/4; did=true; }
+      const acc=parseFloat(String(f.acc||"").replace('%','')); if(!isNaN(acc)){ _state.revConf=_state.revConf||{}; _state.revConf[tp.key]=acc>=80?"g":(acc>=50?"a":"r"); did=true; }
+      if(did){ m.d=true; sumUpd++; } }
+  });
+  _persist(); _flash();
+  const bits=[]; if(sumUpd) bits.push(sumUpd+" chapter"+(sumUpd!==1?"s":"")+" updated");
+  if(timeUpd) bits.push(timeUpd+" time estimate"+(timeUpd!==1?"s":"")+" set");
+  _mPasteMsg=bits.length?("✓ "+bits.join(" · ")):"No matching chapters found — check the names match the list above.";
+  if(unmatched.length) _mPasteMsg+="  ·  Couldn't match: "+unmatched.slice(0,6).join(", ")+(unmatched.length>6?` +${unmatched.length-6} more`:"");
+  renderRevision();
+};
 function renderRevision(){
   const host=document.getElementById("view-revision"); if(!host) return;
   if(_revSub!=="__plan" && REV_SUBJECTS.indexOf(_revSub)<0) _revSub="Mathematics";
