@@ -798,7 +798,43 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
 .pl-dempty{font-size:.66rem;color:var(--faint);padding:2px 0 4px}
 .pt-row{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:.74rem;border-top:1px solid var(--line)}
 .pt-row:first-of-type{border-top:0}
-.pt-row.done .pt-t{text-decoration:line-through;color:var(--faint)}
+.pt-wrap.done .pt-t{text-decoration:line-through;color:var(--faint)}
+.pt-wrap{border-top:1px solid var(--line)}
+.pt-wrap:first-of-type{border-top:0}
+.pt-wrap .pt-row{border-top:0}
+.pt-time{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:0 0 6px 25px;font-size:.62rem;color:var(--dim)}
+.pt-need{display:inline-flex;align-items:center;gap:3px}
+.pt-eh{width:40px;background:var(--card2);border:1px solid var(--bord);border-radius:5px;color:var(--txt);font-size:.64rem;padding:2px 4px;font-family:inherit;text-align:center}
+.pt-sp b{color:var(--txt);font-weight:800}
+.pt-log{display:inline-flex;gap:4px;margin-left:auto}
+.pt-log button{background:var(--card2);border:1px solid var(--bord);color:#7aa8e0;font-size:.58rem;font-weight:800;border-radius:6px;padding:2px 6px;cursor:pointer}
+.pt-log button:hover{border-color:var(--bord2)}
+.pt-logm{color:var(--faint)!important}
+.pl-dhrs{margin-left:auto;font-size:.6rem;font-weight:800;color:#d4aa30;background:rgba(212,170,48,.1);border:1px solid rgba(212,170,48,.28);border-radius:9px;padding:1px 7px}
+.pl-day .pl-dcount+.pl-dhrs{margin-left:6px}
+.pl-dhidden{font-size:.6rem;color:var(--faint);padding:3px 0}
+.pl-deh{flex:0 0 auto;width:42px;background:var(--card2);border:1px solid var(--bord);border-radius:7px;color:var(--txt);font-size:.68rem;padding:6px 4px;font-family:inherit;text-align:center}
+.pl-headtop{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pl-headtop h3{margin:0}
+.pl-toggle{flex:0 0 auto;background:var(--card2);border:1px solid var(--bord);color:var(--dim);font-size:.62rem;font-weight:700;border-radius:8px;padding:4px 9px;cursor:pointer}
+.pl-toggle.on{color:#c9b6f0;border-color:#8a6fc0}
+.pl-hrs{margin-left:auto;color:#d4aa30}
+.pl-hrs b{color:#e0b84a}
+.pl-odhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:7px}
+.pl-odhead h4{margin:0}
+.pl-wk{font-size:.6rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);margin:14px 0 2px;padding-left:2px}
+.pl-wk:first-child{margin-top:0}
+.ck-plan,.rtop-plan{background:transparent;border:0;cursor:pointer;font-size:.72rem;opacity:.35;padding:0 3px;transition:opacity .12s}
+.ck-plan:hover,.rtop-plan:hover{opacity:1}
+.rtop-plan{margin-left:4px}
+.pl-cov{display:flex;align-items:center;gap:7px;background:var(--card2);border:1px solid var(--bord);border-radius:9px;padding:7px 11px;margin-bottom:9px;font-size:.66rem;color:var(--muted);cursor:pointer}
+.pl-cov:hover{border-color:var(--bord2)}
+.pl-cov.full{border-color:rgba(74,158,110,.4);color:#8fcfa8}
+.pl-cov b{color:var(--txt-strong);font-weight:800}
+.pl-cov-ic{font-size:.8rem}
+.rtly-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.rtly-overall{font-size:.66rem;color:var(--muted);font-weight:600;white-space:nowrap}
+.rtly-overall b{color:#8fcfa8;font-size:.9rem;font-weight:800}
 .pt-box{flex:0 0 auto;width:17px;height:17px;border:1.5px solid var(--bord2);border-radius:5px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#4a9e6e;font-size:.72rem;font-weight:800}
 .pt-dot{flex:0 0 auto;width:8px;height:8px;border-radius:50%}
 .pt-t{flex:1 1 auto;color:var(--txt);line-height:1.3}
@@ -1256,7 +1292,7 @@ const CUSTOM_KEY = "iolo_custom_tasks";
    (guarded — some webviews block it). The durable copy is ~/iolo-plan/state.json
    via the /state endpoint; newest timestamp wins on load. */
 const MASTER="iolo_plan_master";
-const BUILD="2026-12-12b-plan-mocks";   /* bump each deploy; logged to console so we can tell which code a device is running */
+const BUILD="2026-12-12c-plan-time";   /* bump each deploy; logged to console so we can tell which code a device is running */
 function _diag(m){ try{ console.log("[plan]", m); }catch(e){} }  /* console-only now; the on-screen #diag line was removed */
 /* ?fresh — discard THIS device's cached planner copy and reload clean from the cloud
    (use when a device is stuck showing stale data). Only clears our own key. */
@@ -4227,7 +4263,7 @@ function _readiness(sub){ if(sub==="Drama"){ const c=_checkStats(DRAMA_KEYS); re
 /* auto-pull the real tasks already in the planner (Satchel-synced) for this subject — upcoming, not done */
 function _revTasks(sub){ const d=gd(); const today=dateStr(TODAY); return [...TASKS,...getCustomTasks()].filter(t=>(t.sub||"")===sub && d[t.id]!==true && t.cat!=="reminder" && t.due && t.due>=today).map(t=>({t,due:t.due})).sort((a,b)=>a.due<b.due?-1:1); }
 function _revTasksBlock(sub){ const ts=_revTasks(sub); if(!ts.length) return ""; const rows=ts.slice(0,6).map(x=>{ const dd=new Date(x.due+"T12:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"}); const soon=_daysTo(x.due)<=7; return `<div class="rvtk-row"><span class="rvtk-dot" style="background:${subjColor(sub)||"#888"}"></span><span class="rvtk-t">${esc(x.t.title)}</span><span class="rvtk-d${soon?" soon":""}">${dd}</span></div>`; }).join(""); return `<div class="rev-sec"><h3>📌 Coming up — ${esc(subShort(sub))}</h3><div class="sub">Already in your planner (log time on these in 📅 Plan)</div>${rows}${ts.length>6?`<div class="ck-cnt">+${ts.length-6} more in Plan</div>`:""}</div>`; }
-function _revTally(){ const rows=REV_SUBJECTS.map(s=>({s,ex:_examFor(s),rd:_readiness(s)})); const bars=rows.map(r=>`<div class="rtly-row rtly-click" onclick="setRevSub('${_jsq(r.s)}')"><span class="rtly-nm" style="color:${subjColor(r.s)||"#999"}">${esc(subShort(r.s))}</span>${r.rd.has?`<span class="pl-bar rtly-bar"><i style="width:${r.rd.pct}%;background:${subjColor(r.s)||"#888"}"></i></span><span class="rtly-v">${r.rd.lbl}</span>`:`<span class="rtly-bar rtly-empty"></span><span class="rtly-v rtly-dash">not started</span>`}<span class="rtly-wk">${r.ex?r.ex.n+"d":""}</span></div>`).join(""); return `<div class="rev-sec rtly"><div class="rtly-head">How ready you are</div><div class="rtly-subh">Fills in automatically from your topic ratings &amp; checklists below — no typing needed</div>${bars}</div>`; }
+function _revTally(){ const rows=REV_SUBJECTS.map(s=>({s,ex:_examFor(s),rd:_readiness(s)})); const bars=rows.map(r=>`<div class="rtly-row rtly-click" onclick="setRevSub('${_jsq(r.s)}')"><span class="rtly-nm" style="color:${subjColor(r.s)||"#999"}">${esc(subShort(r.s))}</span>${r.rd.has?`<span class="pl-bar rtly-bar"><i style="width:${r.rd.pct}%;background:${subjColor(r.s)||"#888"}"></i></span><span class="rtly-v">${r.rd.lbl}</span>`:`<span class="rtly-bar rtly-empty"></span><span class="rtly-v rtly-dash">not started</span>`}<span class="rtly-wk">${r.ex?r.ex.n+"d":""}</span></div>`).join(""); const ov=_overallReady(); return `<div class="rev-sec rtly"><div class="rtly-head">How ready you are${ov!=null?`<span class="rtly-overall">Overall <b>${ov}%</b></span>`:''}</div><div class="rtly-subh">Fills in automatically from your topic ratings &amp; checklists below — no typing needed</div>${bars}</div>`; }
 window.delRevLog=function(id){ _state.revLog=(_state.revLog||[]).filter(x=>x.id!==id); _persist(); _flash(); renderRevision(); };
 window.addPaperFor=function(sub){ const lblEl=document.getElementById("pl-lbl"),scEl=document.getElementById("pl-score"),totEl=document.getElementById("pl-total"); const lbl=(lblEl?lblEl.value:"").trim(),sc=parseFloat(scEl&&scEl.value),tot=parseFloat(totEl&&totEl.value); if(!lbl||isNaN(sc)||isNaN(tot)||tot<=0){ if(lblEl&&!lbl) lblEl.focus(); return; } if(!Array.isArray(_state.papers)) _state.papers=[]; _state.papers.push({id:"pp"+Date.now(),sub,label:lbl,score:sc,total:tot,date:dateStr(TODAY)}); _persist(); _flash(); renderRevision(); };
 function _rlist(k){ if(!_state.revLists||typeof _state.revLists!=="object") _state.revLists={}; if(!Array.isArray(_state.revLists[k])) _state.revLists[k]=[]; return _state.revLists[k]; }
@@ -4237,16 +4273,28 @@ window.toggleRevListItem=function(k,id){ const it=_rlist(k).find(x=>x.id===id); 
 window.delRevListItem=function(k,id){ _state.revLists[k]=_rlist(k).filter(x=>x.id!==id); _persist(); _flash(); renderRevision(); };
 window.copyPrompt=function(id){ const el=document.getElementById(id); if(!el) return; const txt=(el.value!==undefined?el.value:el.textContent); try{ el.focus&&el.focus(); el.select&&el.select(); }catch(e){} try{ document.execCommand&&document.execCommand("copy"); }catch(e){} try{ if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(txt); }catch(e){} const b=document.getElementById(id+"-btn"); if(b){ const o=b.textContent; b.textContent="✓ Copied"; setTimeout(()=>{ if(b) b.textContent=o; },1600); } };
 function _revStatusCard(sub){ const cur=(_state.revStatus&&_state.revStatus[sub])||""; return `<div class="rev-sec"><h3>📍 Where I am</h3><div class="sub">Current status in ${esc(subShort(sub))} — update whenever</div><textarea id="rvstat-inp" class="rv-ta" placeholder="e.g. Predicted B, trending up. Strong: calculus. Weak: hypothesis testing.">${esc(cur)}</textarea><div class="rv-saverow"><button class="pl-add" onclick="saveRevStatus('${_jsq(sub)}')">Save</button><span id="rvstat-saved" class="rv-saved"></span></div></div>`; }
-function _revRagOne(sub){ const rc=_state.revConf||{}; const topics=revTopics()[sub]||[]; if(!topics.length) return `<div class="rev-sec"><h3>✅ Topic confidence</h3><div class="rev-empty">No topics yet — build this subject's revision list in <b>Plan → Tests &amp; Revision</b> and they appear here.</div></div>`; let r=0,a=0,g=0; const rows=topics.map(tp=>{ const v=rc[sub+"::"+tp]||""; if(v==="r")r++;else if(v==="a")a++;else if(v==="g")g++; const h=`'${_jsq(sub)}','${_jsq(tp)}'`; return `<div class="rtop${v==="g"?" g":""}"><span class="tn">${esc(tp)}</span><span class="rag"><button data-v="r" class="${v==="r"?"on":""}" title="Not confident" onclick="setRevConf(${h},'r')">✗</button><button data-v="a" class="${v==="a"?"on":""}" title="Getting there" onclick="setRevConf(${h},'a')">~</button><button data-v="g" class="${v==="g"?"on":""}" title="Confident" onclick="setRevConf(${h},'g')">✓</button></span></div>`; }).join(""); return `<div class="rev-sec"><h3>✅ Topic confidence</h3><div class="sub"><b style="color:#4a9e6e">${g}</b> confident · <b style="color:#d4aa30">${a}</b> getting there · <b style="color:#e85c5c">${r}</b> to do</div>${rows}</div>`; }
+function _revRagOne(sub){ const rc=_state.revConf||{}; const topics=revTopics()[sub]||[]; if(!topics.length) return `<div class="rev-sec"><h3>✅ Topic confidence</h3><div class="rev-empty">No topics yet — build this subject's revision list in <b>Plan → Tests &amp; Revision</b> and they appear here.</div></div>`; let r=0,a=0,g=0; const rows=topics.map(tp=>{ const v=rc[sub+"::"+tp]||""; if(v==="r")r++;else if(v==="a")a++;else if(v==="g")g++; const h=`'${_jsq(sub)}','${_jsq(tp)}'`; return `<div class="rtop${v==="g"?" g":""}"><span class="tn">${esc(tp)}</span><span class="rag"><button data-v="r" class="${v==="r"?"on":""}" title="Not confident" onclick="setRevConf(${h},'r')">✗</button><button data-v="a" class="${v==="a"?"on":""}" title="Getting there" onclick="setRevConf(${h},'a')">~</button><button data-v="g" class="${v==="g"?"on":""}" title="Confident" onclick="setRevConf(${h},'g')">✓</button></span><button class="rtop-plan" title="Add to plan" onclick="planFromItem(${h})">📅</button></div>`; }).join(""); return `<div class="rev-sec"><h3>✅ Topic confidence</h3><div class="sub"><b style="color:#4a9e6e">${g}</b> confident · <b style="color:#d4aa30">${a}</b> getting there · <b style="color:#e85c5c">${r}</b> to do</div>${rows}</div>`; }
 function _revLogBlock(sub){ const logs=(_state.revLog||[]).filter(l=>l.sub===sub).slice().sort((a,b)=> a.date<b.date?1:(a.id<b.id?1:-1)); const rows=logs.length?logs.map(l=>`<div class="rvlog-row"><span class="rvlog-d">${new Date(l.date+"T12:00").toLocaleDateString("en-GB",{day:"numeric",month:"short"})}</span><span class="rvlog-t">${esc(l.text||"(time logged)")}${l.h?` <span class="rvlog-h">${l.h}h</span>`:""}</span><span class="pl-x" onclick="delRevLog('${l.id}')">✕</span></div>`).join(""):`<div class="rev-empty">No entries yet — log what you did and how long.</div>`; return `<div class="rev-sec"><h3>🗒️ Session log</h3><div class="sub">What you did + how long — the hours feed your time done above</div><div class="rvlog-add"><textarea id="rvlog-inp" class="rv-ta" placeholder="e.g. iolomaths — binomial + hypothesis testing, 72%"></textarea><input id="rvlog-h" class="rvlog-hin" type="number" min="0" step="0.25" placeholder="hrs"><button class="pl-add" onclick="addRevLog('${_jsq(sub)}')">+ Add</button></div>${rows}</div>`; }
 function _revPapers(sub,title,sublabel,ph){ const papers=(_state.papers||[]).filter(p=>(p.sub||"")===sub).slice().sort((a,b)=>a.date<b.date?1:-1); const rows=papers.length?papers.map(p=>{ const pc=p.total>0?Math.round(p.score/p.total*100):0,c=_pcCol(pc); return `<div class="pl-row"><span class="pl-lbl">${esc(p.label)} <span class="s">· ${new Date(p.date+"T12:00").toLocaleDateString("en-GB",{day:"numeric",month:"short"})}</span></span><span class="pl-bar"><i style="width:${pc}%;background:${c}"></i></span><span class="pl-pc" style="color:${c}">${pc}%</span><span class="pl-x" onclick="delPaper('${p.id}')">✕</span></div>`; }).join(""):`<div class="rev-empty">No papers logged yet.</div>`; return `<div class="rev-sec"><h3>${title}</h3>${sublabel?`<div class="sub">${sublabel}</div>`:""}<div class="pl-form"><input class="lbl" id="pl-lbl" type="text" placeholder="${esc(ph)}" onkeydown="if(event.key==='Enter')addPaperFor('${_jsq(sub)}')"><input class="sc" id="pl-score" type="number" min="0" step="0.5" placeholder="score"><input class="sc" id="pl-total" type="number" min="1" step="1" placeholder="max"><button class="pl-add" onclick="addPaperFor('${_jsq(sub)}')">+ Add</button></div>${rows}</div>`; }
 function _promptBox(id,text){ return `<textarea id="${id}" class="rv-prompt" readonly rows="6">${esc(text)}</textarea><button class="pl-add" id="${id}-btn" onclick="copyPrompt('${id}')">📋 Copy prompt</button>`; }
-function _checklist(key,ph){ const items=_rlist(key); const ndone=items.filter(i=>i.done).length; const rows=items.map(i=>`<div class="ck-row${i.done?' done':''}"><span class="ck-box" onclick="toggleRevListItem('${key}','${i.id}')">${i.done?'✓':''}</span><span class="ck-t">${esc(i.text)}</span><span class="pl-x" onclick="delRevListItem('${key}','${i.id}')">✕</span></div>`).join(""); return `${rows}<div class="rvp-add"><input class="rvp-in" id="rli-${key}" type="text" placeholder="${esc(ph)}" onkeydown="if(event.key==='Enter')addRevListItem('${key}')"><button class="pl-add" onclick="addRevListItem('${key}')">+ Add</button></div>${items.length?`<div class="ck-cnt">${ndone}/${items.length} done</div>`:""}`; }
-function _dramaPanel(){ return `<div class="rev-sec"><h3>🎭 OCG — Our Country's Good</h3><div class="sub">Scene summary tables → then 10-marker practice</div><h4 class="rv-stage">1 · Scene summary tables</h4>${_checklist("drama-ocg-scenes","Add a scene, e.g. Act 1 Sc 1")}<h4 class="rv-stage">2 · 10-marker practice</h4>${_checklist("drama-ocg-10m","Add a 10-marker done / to do")}</div><div class="rev-sec"><h3>🎭 Hedda Gabler</h3><div class="sub">Character matrices → then essay planners</div><h4 class="rv-stage">1 · Character matrices</h4>${_checklist("drama-hedda-matrix","Add a character, e.g. Hedda")}<h4 class="rv-stage">2 · Essay planners</h4>${_checklist("drama-hedda-essay","e.g. Tesman essay, Brack essay")}</div><div class="rev-sec"><h3>🎭 Live Theatre</h3><div class="sub">Essay plans → then write the essays</div><h4 class="rv-stage">1 · Essay plans</h4>${_checklist("drama-lt-plans","Add a question to plan")}<h4 class="rv-stage">2 · Essays written</h4>${_checklist("drama-lt-essays","Add an essay you've written")}</div>`; }
-function _mtPanel(){ return `<div class="rev-sec"><h3>🎧 Component 3 — Listening &amp; Analysing</h3><div class="sub">Work through every past paper (9MT0/03) — tick each as you do it.</div>${_checklist("mt-comp3-papers","Add a paper, e.g. 2025")}</div><div class="rev-sec"><h3>🎚️ Component 4 — Producing &amp; Analysing</h3><div class="sub">Every past paper (9MT0/04) — tick each as you do it.</div>${_checklist("mt-comp4-papers","Add a paper, e.g. 2025")}</div>`; }
+function _checklist(key,ph,sub){ const items=_rlist(key); const ndone=items.filter(i=>i.done).length; const rows=items.map(i=>`<div class="ck-row${i.done?' done':''}"><span class="ck-box" onclick="toggleRevListItem('${key}','${i.id}')">${i.done?'✓':''}</span><span class="ck-t">${esc(i.text)}</span>${sub?`<button class="ck-plan" title="Add to plan" onclick="planFromItem('${_jsq(sub)}','${_jsq(i.text)}')">📅</button>`:''}<span class="pl-x" onclick="delRevListItem('${key}','${i.id}')">✕</span></div>`).join(""); return `${rows}<div class="rvp-add"><input class="rvp-in" id="rli-${key}" type="text" placeholder="${esc(ph)}" onkeydown="if(event.key==='Enter')addRevListItem('${key}')"><button class="pl-add" onclick="addRevListItem('${key}')">+ Add</button></div>${items.length?`<div class="ck-cnt">${ndone}/${items.length} done</div>`:""}`; }
+function _dramaPanel(){ return `<div class="rev-sec"><h3>🎭 OCG — Our Country's Good</h3><div class="sub">Scene summary tables → then 10-marker practice</div><h4 class="rv-stage">1 · Scene summary tables</h4>${_checklist("drama-ocg-scenes","Add a scene, e.g. Act 1 Sc 1","Drama")}<h4 class="rv-stage">2 · 10-marker practice</h4>${_checklist("drama-ocg-10m","Add a 10-marker done / to do","Drama")}</div><div class="rev-sec"><h3>🎭 Hedda Gabler</h3><div class="sub">Character matrices → then essay planners</div><h4 class="rv-stage">1 · Character matrices</h4>${_checklist("drama-hedda-matrix","Add a character, e.g. Hedda","Drama")}<h4 class="rv-stage">2 · Essay planners</h4>${_checklist("drama-hedda-essay","e.g. Tesman essay, Brack essay","Drama")}</div><div class="rev-sec"><h3>🎭 Live Theatre</h3><div class="sub">Essay plans → then write the essays</div><h4 class="rv-stage">1 · Essay plans</h4>${_checklist("drama-lt-plans","Add a question to plan","Drama")}<h4 class="rv-stage">2 · Essays written</h4>${_checklist("drama-lt-essays","Add an essay you've written","Drama")}</div>`; }
+function _mtPanel(){ return `<div class="rev-sec"><h3>🎧 Component 3 — Listening &amp; Analysing</h3><div class="sub">Work through every past paper (9MT0/03) — tick each as you do it.</div>${_checklist("mt-comp3-papers","Add a paper, e.g. 2025","Music Technology")}</div><div class="rev-sec"><h3>🎚️ Component 4 — Producing &amp; Analysing</h3><div class="sub">Every past paper (9MT0/04) — tick each as you do it.</div>${_checklist("mt-comp4-papers","Add a paper, e.g. 2025","Music Technology")}</div>`; }
 /* ════════ DAY PLANNER — schedule revision tasks onto a day (no times), separate from the calendar ════════ */
 function revPlan(){ if(!Array.isArray(_state.revPlan)) _state.revPlan=[]; return _state.revPlan; }
 let _planExtraDays=[];   /* transient: specific days revealed via the date picker */
+let _planHideDone=(function(){ try{ return localStorage.getItem("iolo_planhide")==="1"; }catch(e){ return false; } })();
+function _fmtHrs(h){ h=Math.round((+h||0)*4)/4; if(!h) return "0h"; return (Number.isInteger(h)?h:h.toFixed(h*4%2?2:1).replace(/0$/,""))+"h"; }
+function _sumEst(tasks){ return tasks.reduce((a,t)=>a+(+t.est||0),0); }
+function _sumSpent(tasks){ return tasks.reduce((a,t)=>a+(+t.spent||0),0); }
+window.setPlanEst=function(id,v){ const x=revPlan().find(p=>p.id===id); if(!x) return; const n=parseFloat(v); x.est=(isNaN(n)||n<=0)?undefined:Math.round(n*4)/4; _persist(); _flash(); _revFocusId="pe-"+id; renderRevision(); };
+window.addPlanSpent=function(id,delta){ const x=revPlan().find(p=>p.id===id); if(!x) return; x.spent=Math.max(0,Math.round(((+x.spent||0)+delta)*4)/4); _persist(); _flash(); renderRevision(); };
+window.togglePlanHideDone=function(){ _planHideDone=!_planHideDone; try{ localStorage.setItem("iolo_planhide",_planHideDone?"1":"0"); }catch(e){} renderRevision(); };
+window.moveAllOverdue=function(){ const t=dateStr(TODAY); revPlan().forEach(p=>{ if(p.day<t&&!p.done) p.day=t; }); _persist(); _flash(); renderRevision(); };
+window.planFromItem=function(sub,text){ text=(text||"").trim(); if(!text) return; if(sub==="Music Technology"&&/^\s*\d/.test(text)) text="Paper "+text; const t=dateStr(TODAY); const dup=revPlan().find(p=>p.text===text&&!p.done); if(dup){ _revSub="__plan"; try{localStorage.setItem("iolo_revsub","__plan");}catch(e){} _flash(); renderRevision(); return; } revPlan().push({id:"pt"+Date.now()+Math.floor(Math.random()*1e3),day:t,text,sub,done:false}); _revSub="__plan"; try{localStorage.setItem("iolo_revsub","__plan");}catch(e){} _persist(); _flash(); renderRevision(); };
+function _overallReady(){ let s=0,n=0; REV_SUBJECTS.forEach(sub=>{ const r=_readiness(sub); if(r.has){ s+=r.pct; n++; } }); return n?Math.round(s/n):null; }
+function _weekStartStr(ds){ const d=new Date(ds+"T12:00"); const wd=(d.getDay()+6)%7; d.setDate(d.getDate()-wd); return dateStr(d); }
+function _planCoverage(sub){ const items=_allRevItems().filter(it=>it.sub===sub); if(!items.length) return ""; const planned=new Set(revPlan().map(p=>p.text)); const n=items.filter(it=>planned.has(it.text)).length; const done=n>=items.length; return `<div class="pl-cov${done?' full':''}" onclick="setRevSub('__plan')"><span class="pl-cov-ic">📅</span><span><b>${n}/${items.length}</b> ${esc(subShort(sub))} items scheduled${done?' ✓':' · tap to plan more'}</span></div>`; }
 function _allRevItems(){
   const out=[], seen=new Set();
   const push=(sub,text)=>{ const t=(text||"").trim(); if(!t) return; const k=sub+"|"+t; if(seen.has(k)) return; seen.add(k); out.push({sub,text:t}); };
@@ -4261,7 +4309,8 @@ window.addPlanTask=function(day){
   const t=(el.value||"").trim(); if(!t) return;
   const selEl=document.getElementById("pts-"+day); let sub=selEl?selEl.value:"";
   if(!sub){ const m=_itemSubMap(); if(m[t]) sub=m[t]; }
-  revPlan().push({id:"pt"+Date.now()+Math.floor(Math.random()*1e3),day,text:t,sub,done:false});
+  const ehEl=document.getElementById("pest-"+day); const eh=parseFloat(ehEl&&ehEl.value);
+  revPlan().push({id:"pt"+Date.now()+Math.floor(Math.random()*1e3),day,text:t,sub,done:false,est:(eh>0?Math.round(eh*4)/4:undefined),spent:0});
   _persist(); _flash(); _revFocusId="pt-"+day; renderRevision();
 };
 window.togglePlanTask=function(id){ const x=revPlan().find(p=>p.id===id); if(x){ x.done=!x.done; _persist(); _flash(); renderRevision(); } };
@@ -4275,16 +4324,21 @@ function _planDayCard(day){
   const dsub=dd.toLocaleDateString("en-GB",{day:"numeric",month:"short"});
   const mk=(function(){ try{ return _mockExams().filter(e=>e.date===day); }catch(e){ return []; } })();
   const mockBar=mk.length?`<div class="pl-mock">🎯 ${mk.map(e=>esc(subShort(e.sub))+" mock").join(" · ")}</div>`:"";
-  const tasks=revPlan().filter(p=>p.day===day).sort((a,b)=>(a.done?1:0)-(b.done?1:0));
-  const chips=tasks.map(p=>{ const c=subjColor(p.sub)||"#8a8f98";
-    return `<div class="pt-row${p.done?' done':''}"><span class="pt-box" onclick="togglePlanTask('${p.id}')">${p.done?'✓':''}</span><span class="pt-dot" style="background:${c}"></span><span class="pt-t">${esc(p.text)}</span><span class="pt-mv"><button title="Move a day earlier" onclick="movePlanTask('${p.id}',-1)">‹</button><button title="Move a day later" onclick="movePlanTask('${p.id}',1)">›</button></span><span class="pt-x" title="Remove" onclick="delPlanTask('${p.id}')">✕</span></div>`; }).join("");
-  const ndone=tasks.filter(t=>t.done).length;
+  const allTasks=revPlan().filter(p=>p.day===day).sort((a,b)=>(a.done?1:0)-(b.done?1:0));
+  const tasks=allTasks.filter(p=>!(_planHideDone&&p.done));
+  const chips=tasks.map(p=>{ const c=subjColor(p.sub)||"#8a8f98"; const spent=+p.spent||0;
+    const timeRow=`<div class="pt-time"><span class="pt-need">need <input class="pt-eh" id="pe-${p.id}" type="number" min="0" step="0.5" value="${p.est!=null?p.est:''}" placeholder="–" onchange="setPlanEst('${p.id}',this.value)">h</span><span class="pt-sp">done <b>${_fmtHrs(spent)}</b>${p.est?` / ${_fmtHrs(p.est)}`:''}</span><span class="pt-log"><button onclick="addPlanSpent('${p.id}',0.5)">+30m</button><button onclick="addPlanSpent('${p.id}',1)">+1h</button>${spent?`<button class="pt-logm" title="Take 30m off" onclick="addPlanSpent('${p.id}',-0.5)">−</button>`:''}</span></div>`;
+    return `<div class="pt-wrap${p.done?' done':''}"><div class="pt-row"><span class="pt-box" onclick="togglePlanTask('${p.id}')">${p.done?'✓':''}</span><span class="pt-dot" style="background:${c}"></span><span class="pt-t">${esc(p.text)}</span><span class="pt-mv"><button title="Move a day earlier" onclick="movePlanTask('${p.id}',-1)">‹</button><button title="Move a day later" onclick="movePlanTask('${p.id}',1)">›</button></span><span class="pt-x" title="Remove" onclick="delPlanTask('${p.id}')">✕</span></div>${timeRow}</div>`; }).join("");
+  const ndone=allTasks.filter(t=>t.done).length, estSum=_sumEst(allTasks), spentSum=_sumSpent(allTasks);
+  const hoursBadge=(estSum||spentSum)?`<span class="pl-dhrs" title="time done / needed">${spentSum?_fmtHrs(spentSum)+" / ":""}${_fmtHrs(estSum)}</span>`:'';
+  const hiddenNote=(_planHideDone&&ndone)?`<div class="pl-dhidden">${ndone} done hidden</div>`:'';
   const subOpts=['<option value="">colour…</option>'].concat(REV_SUBJECTS.map(s=>`<option value="${esc(s)}">${esc(subShort(s))}</option>`)).join("");
   return `<div class="pl-day${n===0?' is-today':''}${mk.length?' has-mock':''}">
-    <div class="pl-dhead"><span class="pl-drel">${esc(rel)}</span><span class="pl-ddate">${esc(dsub)}</span>${tasks.length?`<span class="pl-dcount">${ndone}/${tasks.length}</span>`:''}</div>
+    <div class="pl-dhead"><span class="pl-drel">${esc(rel)}</span><span class="pl-ddate">${esc(dsub)}</span>${allTasks.length?`<span class="pl-dcount">${ndone}/${allTasks.length}</span>`:''}${hoursBadge}</div>
     ${mockBar}
-    ${chips||'<div class="pl-dempty">—</div>'}
-    <div class="pl-dadd"><input class="pl-din" id="pt-${day}" list="revitems" placeholder="Add a task…" onkeydown="if(event.key==='Enter')addPlanTask('${day}')"><select class="pl-dsel" id="pts-${day}">${subOpts}</select><button class="pl-add pl-dbtn" onclick="addPlanTask('${day}')">+</button></div>
+    ${chips||(hiddenNote?'':'<div class="pl-dempty">—</div>')}
+    ${hiddenNote}
+    <div class="pl-dadd"><input class="pl-din" id="pt-${day}" list="revitems" placeholder="Add a task…" onkeydown="if(event.key==='Enter')addPlanTask('${day}')"><input class="pl-deh" id="pest-${day}" type="number" min="0" step="0.5" placeholder="h" title="Hours needed (optional)"><select class="pl-dsel" id="pts-${day}">${subOpts}</select><button class="pl-add pl-dbtn" onclick="addPlanTask('${day}')">+</button></div>
   </div>`;
 }
 function _planPanel(){
@@ -4298,11 +4352,15 @@ function _planPanel(){
   const days=[...show].sort();
   const items=_allRevItems();
   const datalist=`<datalist id="revitems">${items.map(it=>`<option value="${esc(it.text)}"></option>`).join("")}</datalist>`;
-  const nTot=all.length, nDone=all.filter(p=>p.done).length;
-  const head=`<div class="rev-sec pl-head"><h3>📅 Plan your revision</h3><div class="sub">Drop tasks onto any day — no times, just the day. Type your own, or pick a topic / scene / paper from the list.</div>${nTot?`<div class="pl-stats"><span><b>${nTot}</b> task${nTot===1?'':'s'} planned</span><span class="pl-sep">·</span><span><b>${nDone}</b> done</span><span class="pl-bar pl-hbar"><i style="width:${Math.round(nDone/Math.max(nTot,1)*100)}%"></i></span></div>`:`<div class="pl-stats pl-empty0">Nothing planned yet — add your first task to a day below. 👇</div>`}</div>`;
-  const overdueBlock=overdue.length?`<div class="rev-sec pl-overdue"><h4>⚠ Not done · past days</h4>${overdue.map(p=>{ const c=subjColor(p.sub)||"#8a8f98"; const dd=new Date(p.day+"T12:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"}); return `<div class="pt-row"><span class="pt-box" onclick="togglePlanTask('${p.id}')"></span><span class="pt-dot" style="background:${c}"></span><span class="pt-t">${esc(p.text)} <span class="pt-od">${esc(dd)}</span></span><button class="pl-totoday" onclick="planTaskToToday('${p.id}')">→ Today</button><span class="pt-x" title="Remove" onclick="delPlanTask('${p.id}')">✕</span></div>`; }).join("")}</div>`:"";
+  const nTot=all.length, nDone=all.filter(p=>p.done).length, estTot=_sumEst(all), spentTot=_sumSpent(all);
+  const stats=nTot?`<div class="pl-stats"><span><b>${nTot}</b> task${nTot===1?'':'s'}</span><span class="pl-sep">·</span><span><b>${nDone}</b> done</span><span class="pl-bar pl-hbar"><i style="width:${Math.round(nDone/Math.max(nTot,1)*100)}%"></i></span>${estTot?`<span class="pl-hrs">⏱ <b>${_fmtHrs(spentTot)}</b> / ${_fmtHrs(estTot)}</span>`:''}</div>`:`<div class="pl-stats pl-empty0">Nothing planned yet — add your first task to a day below. 👇</div>`;
+  const toggle=nDone?`<button class="pl-toggle${_planHideDone?' on':''}" onclick="togglePlanHideDone()">${_planHideDone?'☑':'☐'} Hide done</button>`:'';
+  const head=`<div class="rev-sec pl-head"><div class="pl-headtop"><h3>📅 Plan your revision</h3>${toggle}</div><div class="sub">Drop tasks onto any day — no times, just the day. Set the hours each needs, and log time as you go.</div>${stats}</div>`;
+  const overdueBlock=overdue.length?`<div class="rev-sec pl-overdue"><div class="pl-odhead"><h4>⚠ Not done · past days</h4>${overdue.length>1?`<button class="pl-totoday" onclick="moveAllOverdue()">Move all → Today</button>`:''}</div>${overdue.map(p=>{ const c=subjColor(p.sub)||"#8a8f98"; const dd=new Date(p.day+"T12:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"}); return `<div class="pt-row"><span class="pt-box" onclick="togglePlanTask('${p.id}')"></span><span class="pt-dot" style="background:${c}"></span><span class="pt-t">${esc(p.text)} <span class="pt-od">${esc(dd)}</span></span><button class="pl-totoday" onclick="planTaskToToday('${p.id}')">→ Today</button><span class="pt-x" title="Remove" onclick="delPlanTask('${p.id}')">✕</span></div>`; }).join("")}</div>`:"";
+  let daysHtml="", curWk=null;
+  days.forEach(day=>{ const wk=_weekStartStr(day); if(wk!==curWk){ curWk=wk; const ws=new Date(wk+"T12:00"); daysHtml+=`<div class="pl-wk">Week of ${ws.toLocaleDateString("en-GB",{day:"numeric",month:"short"})}</div>`; } daysHtml+=_planDayCard(day); });
   const addDayCtl=`<div class="rev-sec pl-addday"><span class="pl-addlbl">Plan a later day:</span><input type="date" id="plan-newday" min="${today}"><button class="pl-add" onclick="revealPlanDay()">Show day</button></div>`;
-  return `${datalist}${head}${overdueBlock}<div class="pl-days">${days.map(_planDayCard).join("")}</div>${addDayCtl}`;
+  return `${datalist}${head}${overdueBlock}<div class="pl-days">${daysHtml}</div>${addDayCtl}`;
 }
 function renderRevision(){
   const host=document.getElementById("view-revision"); if(!host) return;
@@ -4319,15 +4377,15 @@ function renderRevision(){
   if(sub==="__plan"){
     panel=_planPanel();
   } else if(sub==="Mathematics"){
-    panel=`${_revTasksBlock(sub)}<div class="rev-sec"><h3>∑ Revise on iolomaths.co.uk</h3><div class="sub">Your maths revision + predicted grade live on the site.</div><a class="rtool" href="https://iolomaths.co.uk" target="_blank" rel="noopener"><span class="ic" style="background:#1e2a44;color:#7aa8e0">∑</span><span><div class="tt">Open iolomaths.co.uk ↗</div><div class="ds">Dashboard: predicted grade, RAG chapters, weekly summary</div></span><span class="go">↗</span></a></div>${_revRagOne(sub)}`;
+    panel=`${_planCoverage(sub)}${_revTasksBlock(sub)}<div class="rev-sec"><h3>∑ Revise on iolomaths.co.uk</h3><div class="sub">Your maths revision + predicted grade live on the site.</div><a class="rtool" href="https://iolomaths.co.uk" target="_blank" rel="noopener"><span class="ic" style="background:#1e2a44;color:#7aa8e0">∑</span><span><div class="tt">Open iolomaths.co.uk ↗</div><div class="ds">Dashboard: predicted grade, RAG chapters, weekly summary</div></span><span class="go">↗</span></a></div>${_revRagOne(sub)}`;
   } else if(sub==="Geography"){
-    panel=`${_revTasksBlock(sub)}<div class="rev-sec"><h3>◆ Mark my work with me</h3><div class="sub">Copy this, start a chat with me, and paste your 6/10-marker answer — I mark it to the 2027 grids (PEEELHEEL).</div>${_promptBox("gmark",GEOG_MARK_PROMPT)}</div>${_revRagOne(sub)}`;
+    panel=`${_planCoverage(sub)}${_revTasksBlock(sub)}<div class="rev-sec"><h3>◆ Mark my work with me</h3><div class="sub">Copy this, start a chat with me, and paste your 6/10-marker answer — I mark it to the 2027 grids (PEEELHEEL).</div>${_promptBox("gmark",GEOG_MARK_PROMPT)}</div>${_revRagOne(sub)}`;
   } else if(sub==="Drama"){
-    panel=`${_revTasksBlock(sub)}${_dramaPanel()}`;
+    panel=`${_planCoverage(sub)}${_revTasksBlock(sub)}${_dramaPanel()}`;
   } else if(sub==="Music Technology"){
-    panel=`${_revTasksBlock(sub)}${_mtPanel()}`;
+    panel=`${_planCoverage(sub)}${_revTasksBlock(sub)}${_mtPanel()}`;
   } else {
-    panel=`${_revTasksBlock(sub)}${_revRagOne(sub)}`;
+    panel=`${_planCoverage(sub)}${_revTasksBlock(sub)}${_revRagOne(sub)}`;
   }
   const _sy=window.scrollY;
   host.innerHTML=`<div class="rev-wrap">${banner}${cd}${_revTally()}${tabs}${panel}</div>`;
