@@ -1316,7 +1316,7 @@ const CUSTOM_KEY = "iolo_custom_tasks";
    (guarded — some webviews block it). The durable copy is ~/iolo-plan/state.json
    via the /state endpoint; newest timestamp wins on load. */
 const MASTER="iolo_plan_master";
-const BUILD="2026-12-12f-maths-time";   /* bump each deploy; logged to console so we can tell which code a device is running */
+const BUILD="2026-12-12g-maths-timepaste";   /* bump each deploy; logged to console so we can tell which code a device is running */
 function _diag(m){ try{ console.log("[plan]", m); }catch(e){} }  /* console-only now; the on-screen #diag line was removed */
 /* ?fresh — discard THIS device's cached planner copy and reload clean from the cloud
    (use when a device is stuck showing stale data). Only clears our own key. */
@@ -4493,7 +4493,7 @@ function _mathsPanel(){
     let lastG=null, topicRows="";
     m.topics.forEach(tp=>{ const nm=_topicName(tp), g=(tp&&tp.g)||""; if(g&&g!==lastG){ topicRows+=`<div class="mgrp">${esc(g)}</div>`; lastG=g; } topicRows+=_mathsTaskRow("Mathematics::"+nm,nm,{topic:nm,v:rc["Mathematics::"+nm]||""},""); });
     return `<div class="rev-sec mmock"><div class="mmock-h"><h3>${m.mock==="Pure"?'📘':'📊'} ${esc(m.mock)} mock</h3><span class="mmock-d">${new Date(m.date+"T12:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})}${ex>=0?` · ${ex}d`:''}</span></div><h4 class="rv-stage">Chapters — do the iolomaths questions · rate confidence · log time</h4>${topicRows}<h4 class="rv-stage">Past papers</h4>${_mathsPaperGroup(grp)}</div>`; }).join("");
-  const paste=`<div class="rev-sec"><h3>⬇ Paste iolomaths summary</h3><div class="sub">Tap "Copy summary" on iolomaths, paste it here, and your hours done + confidence update instantly.</div><textarea id="mpaste" class="mpaste" placeholder="IOLO MATHS SUMMARY v1&#10;date: …&#10;topics:&#10;- Quadratics (Y1) | mins:30 | qs:12 | acc:80&#10;…&#10;END"></textarea><div id="mpaste-msg" class="mpaste-msg">${esc(_mPasteMsg||"")}</div><div class="mpaste-row"><button class="pl-add" onclick="applyMathsPaste()">Update from paste</button><button class="mpaste-clr" onclick="_mPasteMsg='';document.getElementById('mpaste').value='';document.getElementById('mpaste-msg').textContent='';">Clear</button></div></div>`;
+  const paste=`<div class="rev-sec"><h3>⬇ Paste from iolomaths</h3><div class="sub">Paste a <b>Copy-summary</b> block (updates hours done + confidence) or a <b>time-estimate</b> block (sets each chapter's "need" hours) — either works, updates instantly.</div><textarea id="mpaste" class="mpaste" placeholder="IOLO MATHS SUMMARY v1  — or —  IOLO MATHS TIME v1&#10;…&#10;END"></textarea><div id="mpaste-msg" class="mpaste-msg">${esc(_mPasteMsg||"")}</div><div class="mpaste-row"><button class="pl-add" onclick="applyMathsPaste()">Update from paste</button><button class="mpaste-clr" onclick="_mPasteMsg='';document.getElementById('mpaste').value='';document.getElementById('mpaste-msg').textContent='';">Clear</button></div></div>`;
   return `${totstrip}${link}${sections}${paste}`;
 }
 /* ── paste parser: IOLO MATHS SUMMARY v1 / IOLO MATHS TIME v1 → update spent, RAG, est ── */
