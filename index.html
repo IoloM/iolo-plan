@@ -835,6 +835,23 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
 .rtly-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 .rtly-overall{font-size:.66rem;color:var(--muted);font-weight:600;white-space:nowrap}
 .rtly-overall b{color:#8fcfa8;font-size:.9rem;font-weight:800}
+/* ── Maths page: topics & papers as timed tasks ── */
+.mtk{border-top:1px solid var(--line);padding:7px 0}
+.mtk:first-of-type{border-top:0}
+.mtk.done .mtk-t{color:var(--faint);text-decoration:line-through}
+.mtk-main{display:flex;align-items:center;gap:9px}
+.mtk-t{flex:1 1 auto;font-size:.76rem;color:var(--txt);line-height:1.3}
+.mrag{flex:0 0 auto}
+.mtot{background:linear-gradient(0deg,rgba(74,122,191,.06),rgba(74,122,191,.06)),var(--card);border-color:rgba(74,122,191,.3)}
+.mtot-h{font-size:.74rem;font-weight:800;color:#7aa8e0;margin-bottom:6px}
+.mtot-row{display:flex;align-items:center;gap:8px;font-size:.74rem;color:var(--muted);flex-wrap:wrap}
+.mtot-row b{color:var(--txt-strong);font-size:.9rem}
+.mtot-bar{flex:1 1 90px;max-width:200px;height:8px}
+.mtot-bar i{background:#4a7abf}
+.mtot-sub{font-size:.62rem;color:var(--dim);margin-top:7px;line-height:1.45}
+.mmock-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:2px}
+.mmock-h h3{margin:0}
+.mmock-d{font-size:.64rem;font-weight:700;color:var(--dim);white-space:nowrap}
 .pt-box{flex:0 0 auto;width:17px;height:17px;border:1.5px solid var(--bord2);border-radius:5px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#4a9e6e;font-size:.72rem;font-weight:800}
 .pt-dot{flex:0 0 auto;width:8px;height:8px;border-radius:50%}
 .pt-t{flex:1 1 auto;color:var(--txt);line-height:1.3}
@@ -1292,7 +1309,7 @@ const CUSTOM_KEY = "iolo_custom_tasks";
    (guarded — some webviews block it). The durable copy is ~/iolo-plan/state.json
    via the /state endpoint; newest timestamp wins on load. */
 const MASTER="iolo_plan_master";
-const BUILD="2026-12-12c-plan-time";   /* bump each deploy; logged to console so we can tell which code a device is running */
+const BUILD="2026-12-12d-maths-split";   /* bump each deploy; logged to console so we can tell which code a device is running */
 function _diag(m){ try{ console.log("[plan]", m); }catch(e){} }  /* console-only now; the on-screen #diag line was removed */
 /* ?fresh — discard THIS device's cached planner copy and reload clean from the cloud
    (use when a device is stuck showing stale data). Only clears our own key. */
@@ -1340,8 +1357,9 @@ function _normalize(raw){
   const rls2=(raw.revLists&&typeof raw.revLists==="object")?raw.revLists:{};                  /* Drama/other revision checklists */
   const rtm2=(raw.revTime&&typeof raw.revTime==="object")?raw.revTime:{};                     /* per-subject planned hours {sub:{need}} (legacy) */
   const rpn2=Array.isArray(raw.revPlan)?raw.revPlan:[];                                       /* day planner tasks [{id,day,text,sub,done}] */
+  const mp2=(raw.mathsProg&&typeof raw.mathsProg==="object")?raw.mathsProg:{};                /* maths topic/paper progress {key:{d,e,s}} */
   const gen=(typeof raw._gen==="number")?raw._gen:0;                                        /* server-authoritative generation */
-  const extra={targets:tg,timer:tm,handoffRequest:hr,satchel:sat,autoSlots:as,planNote:pn,freeOverride:fo,freeDismissed:fd,tests:ts,weekFrees:wf,revConf:rc2,papers:pp2,revLog:rl2,revStatus:rst2,revLists:rls2,revTime:rtm2,revPlan:rpn2,_gen:gen};
+  const extra={targets:tg,timer:tm,handoffRequest:hr,satchel:sat,autoSlots:as,planNote:pn,freeOverride:fo,freeDismissed:fd,tests:ts,weekFrees:wf,revConf:rc2,papers:pp2,revLog:rl2,revStatus:rst2,revLists:rls2,revTime:rtm2,revPlan:rpn2,mathsProg:mp2,_gen:gen};
   if(raw.tasks||raw.kit||raw.custom)
     return {tasks:raw.tasks||{},kit:raw.kit||{},custom:Array.isArray(raw.custom)?raw.custom:[],kitCustom:kc,log:lg,dayPlan:dp,kitRemoved:kr,kitRelabel:kl,customLists:cl,listArchive:la,builtinArchived:ba,kitRequests:kq,theme:th,reviewDismissed:rd,...extra,events:ev,_ts:raw._ts||0};
   if(raw[WK]||raw[KIT]||raw[CUSTOM_KEY])  /* legacy flat shape */
@@ -1384,6 +1402,7 @@ function _normalize(raw){
   if(!_state.revLists||typeof _state.revLists!=="object") _state.revLists={};
   if(!_state.revTime||typeof _state.revTime!=="object") _state.revTime={};
   if(!Array.isArray(_state.revPlan)) _state.revPlan=[];
+  if(!_state.mathsProg||typeof _state.mathsProg!=="object") _state.mathsProg={};
   if(!_state.events) _state.events=EVENTS.map(e=>({...e}));   /* first-ever boot: seed from calendar snapshot */
 })();
 
@@ -4186,11 +4205,50 @@ window.setPlanView=function(v){
 };
 function _daysTo(ds){ try{ return Math.ceil((new Date(ds+"T00:00") - new Date(dateStr(TODAY)+"T00:00"))/86400000); }catch(e){ return 9999; } }
 function _jsq(s){ return String(s).replace(/\\/g,"\\\\").replace(/'/g,"\\'"); }
+/* ════════ MOCK SPEC — revision topic structure lives in CODE (version-controlled) so it
+   can't be lost to a cloud/sync hiccup. Progress persists in cloud: RAG in revConf, done/time
+   in mathsProg, both keyed by the stable topic name. ════════ */
+const MOCK_SPEC={
+  "Mathematics":[
+    {mock:"Pure", title:"Maths Pure mock", date:"2027-01-13", topics:[
+      "Algebra & functions (Y1 Ch1–4)","Coordinate geometry (Y1 Ch5–6)","Binomial expansion & algebraic methods (Y1 Ch7–8)",
+      "Trigonometry (Y1 Ch9–10)","Vectors (Y1 Ch11)","Differentiation & integration (Y1 Ch12–13)","Exponentials & logarithms (Y1 Ch14)",
+      "Algebraic methods & partial fractions (Y2 Ch1)","Functions & graphs — modulus (Y2 Ch2)","Sequences & series (Y2 Ch3)",
+      "Binomial expansion (Y2 Ch4)","Radians & trigonometry (Y2 Ch5–7)","Parametric equations (Y2 Ch8)"]},
+    {mock:"Stats & Mechanics", title:"Maths Stats & Mechanics mock", date:"2027-01-18", topics:[
+      "Data collection & sampling (Y1)","Measures of location & spread (Y1)","Data representation (Y1)","Correlation & regression (Y1 + Y2)",
+      "Probability & conditional probability (Y1 + Y2)","Binomial distribution (Y1)","Hypothesis testing — binomial (Y1)","Normal distribution (Y2)",
+      "Modelling & constant acceleration / SUVAT (Y1)","Forces & Newton's laws (Y1)","Variable acceleration (Y1)","Moments (Y2)",
+      "Forces at angles — resolving & friction (Y2)","Further kinematics — projectiles & vectors (Y2)"]},
+  ],
+  "Geography":[
+    {mock:"Physical", title:"Geography Physical mock", date:"2027-01-07", topics:[
+      "10.1 Arid climates & causes of aridity (pressure, continentality, currents, rain shadow)",
+      "10.2 Processes & landforms (weathering, aeolian, fluvial)",
+      "10.3 Vegetation & soils (drought adaptations, solonchak/solonetz)",
+      "10.4 Desertification & change + arid case study (Sahel)"]},
+    {mock:"Human", title:"Geography Human mock", date:"2027-01-07", topics:[
+      "13.1.1 Trade flows & patterns (visible trade, blocs, commodities v manufactures)",
+      "13.1.2 Factors influencing trade (physical/historical + economic/political, TNCs)",
+      "13.1.3 Sierra Leone v Vietnam — case study + data",
+      "13.3.1 Tourism patterns & trends (types, seasonality, value)",
+      "13.3.2 Impacts of tourism (+ carrying capacity & sustainability)",
+      "13.3.3 Goa v Weston-super-Mare — case study + data"]},
+  ],
+  "Drama":[{mock:"", title:"Drama mock", date:"2027-01-08", topics:[]}],
+  "Music Technology":[{mock:"", title:"Music Tech mock", date:"2027-01-14", topics:[]}],
+};
+/* default Maths past papers (seeded into revLists once; user can add/remove) */
+const MATHS_PAPERS={
+  "pure":["2020 Pure 1 (untaught removed)","2020 Pure 2 (untaught removed)","2022 Pure 1","2022 Pure 2","2023 Pure 1","2023 Pure 2","2024 Pure 1","2024 Pure 2"],
+  "stats":["2020 Stats & Mechanics","2022 Stats & Mechanics","2023 Stats & Mechanics","2024 Stats & Mechanics"],
+};
+function _mocksFor(sub){ return MOCK_SPEC[sub]||[]; }
 function revTopics(){
   const bySub={};
-  getTests().forEach(t=>{ if(t.finished) return; const s=t.sub||"Other";
-    (t.items||[]).forEach(it=>{ if(!it.topic) return; (bySub[s]=bySub[s]||[]); if(!bySub[s].some(x=>x.topic===it.topic)) bySub[s].push(it.topic); });
-  });
+  const add=(s,tp)=>{ if(!tp) return; (bySub[s]=bySub[s]||[]); if(bySub[s].indexOf(tp)<0) bySub[s].push(tp); };
+  Object.keys(MOCK_SPEC).forEach(s=>_mocksFor(s).forEach(m=>(m.topics||[]).forEach(tp=>add(s,tp))));
+  getTests().forEach(t=>{ if(t.finished) return; const s=t.sub||"Other"; (t.items||[]).forEach(it=>add(s,it.topic)); });
   return bySub;
 }
 window.setRevConf=function(sub,topic,v){
@@ -4247,7 +4305,12 @@ function _subjDone(sub){ return _sumListEst(_subjKeys(sub),true); }
 function _revLogged(sub){ return Math.round((_state.revLog||[]).filter(l=>l.sub===sub).reduce((a,l)=>a+(+l.h||0),0)*4)/4; }
 /* ---- MOCKS vs REAL EXAMS phase: target the Jan mocks now, auto-roll to summer exams when they're done ---- */
 function _matchSub(ti){ ti=(ti||"").toLowerCase(); for(const s of REV_SUBJECTS){ if(ti.includes(subShort(s).toLowerCase())||ti.includes(s.toLowerCase())) return s; } return null; }
-function _mockExams(){ const out=[]; (_state.events||[]).forEach(e=>{ if(/\bmock\b/i.test(e.t||"")){ const sub=_matchSub(e.t); const date=(e.s||"").slice(0,10); if(sub&&date) out.push({sub,paper:e.t,date,mock:true}); } }); getTests().forEach(t=>{ if(!t.finished&&t.date&&/\bmock\b/i.test(t.title||"")){ const sub=t.sub||_matchSub(t.title); if(sub) out.push({sub,paper:t.title,date:t.date,mock:true}); } }); return out; }
+function _mockExams(){ const out=[], seen=new Set();
+  const push=(sub,paper,date)=>{ if(!sub||!date) return; const k=sub+"|"+date; if(seen.has(k)) return; seen.add(k); out.push({sub,paper,date,mock:true}); };
+  Object.keys(MOCK_SPEC).forEach(s=>_mocksFor(s).forEach(m=>push(s,m.title,m.date)));
+  (_state.events||[]).forEach(e=>{ if(/\bmock\b/i.test(e.t||"")){ const sub=_matchSub(e.t); const date=(e.s||"").slice(0,10); if(sub&&date) push(sub,e.t,date); } });
+  getTests().forEach(t=>{ if(!t.finished&&t.date&&/\bmock\b/i.test(t.title||"")){ const sub=t.sub||_matchSub(t.title); if(sub) push(sub,t.title,t.date); } });
+  return out; }
 function _mocksLeft(){ return _mockExams().some(e=>_daysTo(e.date)>=0); }
 function _revPhase(){ return _mocksLeft()?"mocks":"exams"; }
 function _mockRange(){ const ds=_mockExams().map(e=>e.date).filter(Boolean).sort(); if(!ds.length) return "in January"; const fend=new Date(ds[ds.length-1]+"T12:00").toLocaleDateString("en-GB",{day:"numeric",month:"short"}); return ds[0]===ds[ds.length-1]?fend:`${new Date(ds[0]+"T12:00").toLocaleDateString("en-GB",{day:"numeric"})}–${fend}`; }
@@ -4362,6 +4425,70 @@ function _planPanel(){
   const addDayCtl=`<div class="rev-sec pl-addday"><span class="pl-addlbl">Plan a later day:</span><input type="date" id="plan-newday" min="${today}"><button class="pl-add" onclick="revealPlanDay()">Show day</button></div>`;
   return `${datalist}${head}${overdueBlock}<div class="pl-days">${daysHtml}</div>${addDayCtl}`;
 }
+/* ════════ MATHS PAGE — topics & papers as timed tasks, split by mock ════════ */
+const MATHS_SUMMARY_PROMPT=`Add (or upgrade) a "Copy revision summary" button to iolomaths.co.uk — on the Progress dashboard and at the end of a practice session. Build on the existing summary idea, but it must output a fixed, paste-ready block I can drop into my revision planner so it ticks off topics and logs time automatically.
+
+Requirements:
+- A "Copy summary" button that copies plain text to the clipboard, plus a scrollable history of past summaries (keep the old daily-summary behaviour working).
+- The copied text MUST use this EXACT format and nothing else:
+
+IOLO MATHS SUMMARY v1
+date: YYYY-MM-DD
+session_minutes: <minutes practised this session>
+week_minutes: <minutes this week>
+predicted_grade: <grade> (<up|down|flat>)
+topics:
+- <chapter name> | mins:<int> | qs:<int> | acc:<int>
+- <chapter name> | mins:<int> | qs:<int> | acc:<int>
+weakest: <chapter>, <chapter>, <chapter>
+END
+
+- One "topics:" line per chapter/spec-point practised, using the FULL Edexcel chapter name (e.g. "Normal distribution", "Hypothesis testing — binomial", "Parametric equations", "Moments", "Vectors") so they match my planner's topic list.
+- mins = whole minutes, acc = integer percent (no % sign). No commentary outside the block.
+- No AI/LLM calls — compute it from the stored practice data.`;
+const MATHS_TIME_PROMPT=`Add a "Copy time estimates" button to iolomaths.co.uk that tells me roughly how long each part of the course takes, so I can load it into my revision planner and work out my total maths time.
+
+Requirements:
+- A button that copies plain text to the clipboard.
+- Base each estimate on the number of questions/exercises in the chapter (e.g. ~1.5 min per question). Put the per-question rate in a constant at the top of the function so I can tweak it.
+- The copied text MUST use this EXACT format and nothing else:
+
+IOLO MATHS TIME v1
+rate_min_per_q: <number>
+chapters:
+- <chapter name> | subchapters:<int> | questions:<int> | est_min:<int>
+- <chapter name> | subchapters:<int> | questions:<int> | est_min:<int>
+END
+
+- One line per Edexcel chapter, using the FULL chapter name (same names as the revision-summary export) so they line up with my planner topics.
+- est_min = total estimated minutes to do that chapter's questions once. No AI/LLM calls.`;
+function _mp(key){ if(!_state.mathsProg||typeof _state.mathsProg!=="object") _state.mathsProg={}; if(!_state.mathsProg[key]||typeof _state.mathsProg[key]!=="object") _state.mathsProg[key]={}; return _state.mathsProg[key]; }
+function _mpId(key){ return key.replace(/[^a-z0-9]+/gi,"_"); }
+window.toggleMathsDone=function(key){ const m=_mp(key); m.d=!m.d; _persist(); _flash(); renderRevision(); };
+window.setMathsEst=function(key,v){ const m=_mp(key); const n=parseFloat(v); m.e=(isNaN(n)||n<=0)?undefined:Math.round(n*4)/4; _persist(); _flash(); _revFocusId="mest-"+_mpId(key); renderRevision(); };
+window.addMathsSpent=function(key,delta){ const m=_mp(key); m.s=Math.max(0,Math.round(((+m.s||0)+delta)*4)/4); _persist(); _flash(); renderRevision(); };
+window.delMathsPaper=function(grp,text){ const k="maths-pp-"+grp; _state.revLists[k]=_rlist(k).filter(i=>i.text!==text); if(_state.mathsProg) delete _state.mathsProg["pp::"+text]; _persist(); _flash(); renderRevision(); };
+function _mathsPapers(grp){ return _rlist("maths-pp-"+grp).map(i=>i.text); }
+function _mathsKeys(){ const keys=[]; _mocksFor("Mathematics").forEach(m=>m.topics.forEach(tp=>keys.push("Mathematics::"+tp))); ["pure","stats"].forEach(g=>_mathsPapers(g).forEach(p=>keys.push("pp::"+p))); return keys; }
+function _mathsTotals(){ let e=0,s=0,done=0,tot=0; _mathsKeys().forEach(k=>{ const m=_mp(k); e+=(+m.e||0); s+=(+m.s||0); tot++; if(m.d) done++; }); return {e,s,done,tot}; }
+function _mathsTaskRow(key,label,rag,del){ const m=_mp(key); const id=_mpId(key); const spent=+m.s||0;
+  const ragHtml=rag?`<span class="rag mrag">${["r","a","g"].map(v=>`<button data-v="${v}" class="${rag.v===v?"on":""}" title="${v==='r'?'Not confident':v==='a'?'Getting there':'Confident'}" onclick="setRevConf('Mathematics','${_jsq(rag.topic)}','${v}')">${v==='r'?'✗':v==='a'?'~':'✓'}</button>`).join("")}</span>`:"";
+  return `<div class="mtk${m.d?' done':''}"><div class="mtk-main"><span class="pt-box" onclick="toggleMathsDone('${_jsq(key)}')">${m.d?'✓':''}</span><span class="mtk-t">${esc(label)}</span>${ragHtml}${del||""}</div><div class="pt-time"><span class="pt-need">need <input class="pt-eh" id="mest-${id}" type="number" min="0" step="0.5" value="${m.e!=null?m.e:''}" placeholder="–" onchange="setMathsEst('${_jsq(key)}',this.value)">h</span><span class="pt-sp">done <b>${_fmtHrs(spent)}</b>${m.e?` / ${_fmtHrs(m.e)}`:''}</span><span class="pt-log"><button onclick="addMathsSpent('${_jsq(key)}',0.5)">+30m</button><button onclick="addMathsSpent('${_jsq(key)}',1)">+1h</button>${spent?`<button class="pt-logm" onclick="addMathsSpent('${_jsq(key)}',-0.5)">−</button>`:''}</span></div></div>`;
+}
+function _mathsPaperGroup(grp){ const papers=_mathsPapers(grp); const key="maths-pp-"+grp;
+  const rows=papers.map(p=>_mathsTaskRow("pp::"+p,p,null,`<span class="pt-x" title="Remove paper" onclick="delMathsPaper('${grp}','${_jsq(p)}')">✕</span>`)).join("");
+  return `${rows||'<div class="pl-dempty">No papers yet</div>'}<div class="rvp-add"><input class="rvp-in" id="rli-${key}" type="text" placeholder="Add a paper, e.g. 2019 Pure 1" onkeydown="if(event.key==='Enter')addRevListItem('${key}')"><button class="pl-add" onclick="addRevListItem('${key}')">+ Add</button></div>`;
+}
+function _mathsPanel(){
+  const rc=_state.revConf||{}; const mocks=_mocksFor("Mathematics"); const t=_mathsTotals();
+  const link=`<div class="rev-sec"><h3>∑ Revise on iolomaths.co.uk</h3><a class="rtool" href="https://iolomaths.co.uk" target="_blank" rel="noopener"><span class="ic" style="background:#1e2a44;color:#7aa8e0">∑</span><span><div class="tt">Open iolomaths.co.uk ↗</div><div class="ds">Do the questions for each topic, then past papers</div></span><span class="go">↗</span></a></div>`;
+  const totstrip=`<div class="rev-sec mtot"><div class="mtot-h">⏱ Maths time</div><div class="mtot-row"><span><b>${_fmtHrs(t.s)}</b> done</span><span class="pl-sep">of</span><span><b>${_fmtHrs(t.e)}</b> needed</span><span class="pl-bar mtot-bar"><i style="width:${t.e?Math.min(100,Math.round(t.s/t.e*100)):0}%"></i></span></div><div class="mtot-sub">${t.done}/${t.tot} tasks done · set each task's hours (or run the iolomaths time prompt below) to fill the total</div></div>`;
+  const sections=mocks.map(m=>{ const grp=m.mock==="Pure"?"pure":"stats"; const ex=_daysTo(m.date);
+    const topicRows=m.topics.map(tp=>_mathsTaskRow("Mathematics::"+tp,tp,{topic:tp,v:rc["Mathematics::"+tp]||""},"")).join("");
+    return `<div class="rev-sec mmock"><div class="mmock-h"><h3>${m.mock==="Pure"?'📘':'📊'} ${esc(m.mock)} mock</h3><span class="mmock-d">${new Date(m.date+"T12:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})}${ex>=0?` · ${ex}d`:''}</span></div><h4 class="rv-stage">Topics — do the iolomaths questions · rate confidence · log time</h4>${topicRows}<h4 class="rv-stage">Past papers</h4>${_mathsPaperGroup(grp)}</div>`; }).join("");
+  const prompts=`<div class="rev-sec"><h3>🔧 iolomaths prompts</h3><div class="sub">Paste each into a Claude Code session on your maths site (IoloM/maths-practice) to build the feature. Then paste what it outputs back to me here.</div><h4 class="rv-stage">1 · Revision summary → ticks off & logs time</h4>${_promptBox("mprompt1",MATHS_SUMMARY_PROMPT)}<h4 class="rv-stage">2 · Time per sub-chapter / exercise → fills the hours</h4>${_promptBox("mprompt2",MATHS_TIME_PROMPT)}</div>`;
+  return `${totstrip}${link}${sections}${prompts}`;
+}
 function renderRevision(){
   const host=document.getElementById("view-revision"); if(!host) return;
   if(_revSub!=="__plan" && REV_SUBJECTS.indexOf(_revSub)<0) _revSub="Mathematics";
@@ -4377,7 +4504,7 @@ function renderRevision(){
   if(sub==="__plan"){
     panel=_planPanel();
   } else if(sub==="Mathematics"){
-    panel=`${_planCoverage(sub)}${_revTasksBlock(sub)}<div class="rev-sec"><h3>∑ Revise on iolomaths.co.uk</h3><div class="sub">Your maths revision + predicted grade live on the site.</div><a class="rtool" href="https://iolomaths.co.uk" target="_blank" rel="noopener"><span class="ic" style="background:#1e2a44;color:#7aa8e0">∑</span><span><div class="tt">Open iolomaths.co.uk ↗</div><div class="ds">Dashboard: predicted grade, RAG chapters, weekly summary</div></span><span class="go">↗</span></a></div>${_revRagOne(sub)}`;
+    panel=`${_planCoverage(sub)}${_mathsPanel()}`;
   } else if(sub==="Geography"){
     panel=`${_planCoverage(sub)}${_revTasksBlock(sub)}<div class="rev-sec"><h3>◆ Mark my work with me</h3><div class="sub">Copy this, start a chat with me, and paste your 6/10-marker answer — I mark it to the 2027 grids (PEEELHEEL).</div>${_promptBox("gmark",GEOG_MARK_PROMPT)}</div>${_revRagOne(sub)}`;
   } else if(sub==="Drama"){
