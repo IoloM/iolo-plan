@@ -1325,7 +1325,7 @@ const CUSTOM_KEY = "iolo_custom_tasks";
    (guarded — some webviews block it). The durable copy is ~/iolo-plan/state.json
    via the /state endpoint; newest timestamp wins on load. */
 const MASTER="iolo_plan_master";
-const BUILD="2026-12-13d-geog";   /* bump each deploy; logged to console so we can tell which code a device is running */
+const BUILD="2026-12-13e-musictech";   /* bump each deploy; logged to console so we can tell which code a device is running */
 function _diag(m){ try{ console.log("[plan]", m); }catch(e){} }  /* console-only now; the on-screen #diag line was removed */
 /* ?fresh — discard THIS device's cached planner copy and reload clean from the cloud
    (use when a device is stuck showing stale data). Only clears our own key. */
@@ -4250,7 +4250,17 @@ const MOCK_SPEC={
       "13.3.3 Goa v Weston-super-Mare — case study + data"]},
   ],
   "Drama":[{mock:"", title:"Drama mock", date:"2027-01-08", topics:[]}],
-  "Music Technology":[{mock:"", title:"Music Tech mock", date:"2027-01-14", topics:[]}],
+  "Music Technology":[{mock:"", title:"Music Tech mock", date:"2027-01-14", topics:[
+    {t:"AoS1 — Capture & recording (mics, polar patterns, placement, DI)", g:"Component 3 · Listening & Analysing"},
+    {t:"AoS1 — Mixing (EQ, dynamics, panning, stereo field, automation)", g:"Component 3 · Listening & Analysing"},
+    {t:"AoS1 — Effects (reverb, delay, modulation, distortion)", g:"Component 3 · Listening & Analysing"},
+    {t:"AoS2 — Principles of sound (frequency, amplitude, harmonics, waveforms)", g:"Component 3 · Listening & Analysing"},
+    {t:"AoS2 — Audio technology (analogue/digital, sampling, signal flow, connectors)", g:"Component 3 · Listening & Analysing"},
+    {t:"Section B — the set era (recognising production styles by decade)", g:"Component 3 · Listening & Analysing"},
+    {t:"AoS3 — Development of recording & production tech (1910–now)", g:"Component 4 · Producing & Analysing"},
+    {t:"AoS3 — Development of technology-based music (genres & key figures)", g:"Component 4 · Producing & Analysing"},
+    {t:"Building a mix from stems (production task technique)", g:"Component 4 · Producing & Analysing"},
+    {t:"Extended written analysis & evaluation technique", g:"Component 4 · Producing & Analysing"}]}],
 };
 /* default Maths past papers (seeded into revLists once; user can add/remove) */
 const MATHS_PAPERS={
@@ -4337,7 +4347,7 @@ function _revFreeWeek(){ let f=0; try{ _weekDays().forEach(ds=>{ const c=_freeCa
 /* readiness = automatic, from stuff you already maintain: Maths/Geog topic RAG + Drama checklist ticks (no manual hours) */
 function _ragStats(sub){ const rc=_state.revConf||{}; const topics=revTopics()[sub]||[]; let g=0,a=0,r=0; topics.forEach(tp=>{ const v=rc[sub+"::"+tp]; if(v==="g")g++; else if(v==="a")a++; else if(v==="r")r++; }); return {total:topics.length,g,a,r,rated:g+a+r}; }
 function _checkStats(keys){ let d=0,t=0; keys.forEach(k=>{ const items=_rlist(k); t+=items.length; d+=items.filter(i=>i.done).length; }); return {t,d}; }
-function _readiness(sub){ if(sub==="Drama"){ const keys=_dramaMockKeys(); let d=0; keys.forEach(k=>{ const m=(_state.mathsProg||{})[k]; if(m&&m.d) d++; }); return keys.length?{pct:Math.round(d/keys.length*100),lbl:`${d}/${keys.length} done`,has:true}:{has:false}; } if(sub==="Music Technology"){ const c=_checkStats(MT_KEYS); return c.t?{pct:Math.round(c.d/c.t*100),lbl:`${c.d}/${c.t} papers`,has:true}:{has:false}; } const rg=_ragStats(sub); if(rg.total) return {pct:Math.round(rg.g/rg.total*100),lbl:`${rg.g}/${rg.total} confident`,has:true}; return {has:false}; }
+function _readiness(sub){ if(sub==="Drama"){ const keys=_dramaMockKeys(); let d=0; keys.forEach(k=>{ const m=(_state.mathsProg||{})[k]; if(m&&m.d) d++; }); return keys.length?{pct:Math.round(d/keys.length*100),lbl:`${d}/${keys.length} done`,has:true}:{has:false}; } const rg=_ragStats(sub); if(rg.total) return {pct:Math.round(rg.g/rg.total*100),lbl:`${rg.g}/${rg.total} confident`,has:true}; return {has:false}; }
 /* auto-pull the real tasks already in the planner (Satchel-synced) for this subject — upcoming, not done */
 function _revTasks(sub){ const d=gd(); const today=dateStr(TODAY); return [...TASKS,...getCustomTasks()].filter(t=>(t.sub||"")===sub && d[t.id]!==true && t.cat!=="reminder" && t.due && t.due>=today).map(t=>({t,due:t.due})).sort((a,b)=>a.due<b.due?-1:1); }
 function _revTasksBlock(sub){ const ts=_revTasks(sub); if(!ts.length) return ""; const rows=ts.slice(0,6).map(x=>{ const dd=new Date(x.due+"T12:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"}); const soon=_daysTo(x.due)<=7; return `<div class="rvtk-row"><span class="rvtk-dot" style="background:${subjColor(sub)||"#888"}"></span><span class="rvtk-t">${esc(x.t.title)}</span><span class="rvtk-d${soon?" soon":""}">${dd}</span></div>`; }).join(""); return `<div class="rev-sec"><h3>📌 Coming up — ${esc(subShort(sub))}</h3><div class="sub">Already in your planner (log time on these in 📅 Plan)</div>${rows}${ts.length>6?`<div class="ck-cnt">+${ts.length-6} more in Plan</div>`:""}</div>`; }
@@ -4368,27 +4378,40 @@ function _heddaBlock(){
 }
 const LT_SCENES=["Opening","Out of Money","Victor","Ending"];
 function _ltFixedKeys(){ return LT_SCENES.map(s=>"Drama::LT — "+s).concat(["Drama::LT — Intro"]); }
-window.delDramaItem=function(listKey,text){ _state.revLists[listKey]=_rlist(listKey).filter(i=>i.text!==text); if(_state.mathsProg) delete _state.mathsProg["Drama::"+text]; _persist(); _flash(); renderRevision(); };
+window.delTimedItem=function(listKey,prefix,text){ _state.revLists[listKey]=_rlist(listKey).filter(i=>i.text!==text); if(_state.mathsProg) delete _state.mathsProg[prefix+text]; _persist(); _flash(); renderRevision(); };
 function _sumKeys(keys){ let e=0,s=0,ea=0,sa=0,ed=0,nd=0; keys.forEach(k=>{ const m=_mp(k); const E=+m.e||0,S=+m.s||0; e+=E; s+=S; if(m.x){ ed+=E; nd++; } else { ea+=E; sa+=S; } }); return {e,s,ea,sa,ed,nDef:nd}; }
 function _ocgKeys(){ return _rlist("drama-ocg-scenes").map(i=>"Drama::"+i.text); }
 function _ltQKeys(){ return _rlist("drama-lt-questions").map(i=>"Drama::"+i.text); }
 function _dramaTaskKeys(){ return _ocgKeys().concat(_ltFixedKeys()).concat(_ltQKeys()).concat(_hdKeys()); }
 function _dramaMockKeys(){ return _dramaTaskKeys().filter(k=>!_mp(k).x); }
-function _dramaTimedList(listKey,addPh){ const items=_rlist(listKey);
-  const rows=items.map(i=>_mathsTaskRow("Drama::"+i.text, i.text, null, `<span class="pt-x" title="Remove" onclick="delDramaItem('${listKey}','${_jsq(i.text)}')">✕</span>`)).join("");
+function _timedList(listKey,prefix,addPh){ const items=_rlist(listKey);
+  const rows=items.map(i=>_mathsTaskRow(prefix+i.text, i.text, null, `<span class="pt-x" title="Remove" onclick="delTimedItem('${listKey}','${_jsq(prefix)}','${_jsq(i.text)}')">✕</span>`)).join("");
   return `${rows||'<div class="pl-dempty">Nothing yet</div>'}<div class="rvp-add"><input class="rvp-in" id="rli-${listKey}" type="text" placeholder="${esc(addPh)}" onkeydown="if(event.key==='Enter')addRevListItem('${listKey}')"><button class="pl-add" onclick="addRevListItem('${listKey}')">+ Add</button></div>`;
 }
 function _ocgBlock(){ const t=_sumKeys(_ocgKeys());
-  return `<div class="rev-sec"><h3>🎭 OCG — Our Country's Good</h3><div class="sub">Each scene, 2h. For the mock, keep only the scenes you want — tap 🌙 to set the rest aside.</div><div class="mgrp">Scenes · 2h each &nbsp;<span class="mgrp-h">${_fmtHrs(t.sa)} / ${_fmtHrs(t.ea)}${t.ed?` · ${_fmtHrs(t.ed)} set aside`:''}</span></div>${_dramaTimedList("drama-ocg-scenes","Add a scene, e.g. 1.1 The Voyage Out")}</div>`; }
+  return `<div class="rev-sec"><h3>🎭 OCG — Our Country's Good</h3><div class="sub">Each scene, 2h. For the mock, keep only the scenes you want — tap 🌙 to set the rest aside.</div><div class="mgrp">Scenes · 2h each &nbsp;<span class="mgrp-h">${_fmtHrs(t.sa)} / ${_fmtHrs(t.ea)}${t.ed?` · ${_fmtHrs(t.ed)} set aside`:''}</span></div>${_timedList("drama-ocg-scenes","Drama::","Add a scene, e.g. 1.1 The Voyage Out")}</div>`; }
 function _ltBlock(){ const sc=_sumKeys(LT_SCENES.map(s=>"Drama::LT — "+s)); const q=_sumKeys(_ltQKeys());
   const sceneRows=LT_SCENES.map(s=>_mathsTaskRow("Drama::LT — "+s, s, null, "")).join("");
   return `<div class="rev-sec"><h3>🎭 Live Theatre</h3><div class="sub">The 4 scenes you're analysing, your intro, then practice questions.</div>`
    +`<div class="mgrp">Scenes analysing · 5h each &nbsp;<span class="mgrp-h">${_fmtHrs(sc.sa)} / ${_fmtHrs(sc.ea)}${sc.ed?` · ${_fmtHrs(sc.ed)} set aside`:''}</span></div>${sceneRows}`
    +`<div class="mgrp">Intro</div>${_mathsTaskRow("Drama::LT — Intro","Intro",null,"")}`
-   +`<div class="mgrp">Practice questions · 3h each &nbsp;<span class="mgrp-h">${_fmtHrs(q.sa)} / ${_fmtHrs(q.ea)}${q.ed?` · ${_fmtHrs(q.ed)} set aside`:''}</span></div>${_dramaTimedList("drama-lt-questions","Add a practice question")}`
+   +`<div class="mgrp">Practice questions · 3h each &nbsp;<span class="mgrp-h">${_fmtHrs(q.sa)} / ${_fmtHrs(q.ea)}${q.ed?` · ${_fmtHrs(q.ed)} set aside`:''}</span></div>${_timedList("drama-lt-questions","Drama::","Add a practice question")}`
    +`</div>`; }
 function _dramaPanel(){ return `<div class="rev-sec hd-bar"><span>Tap 🌙 on any task to set it aside for the mock (it greys out).</span>${_hideDefToggle()}</div>${_ocgBlock()}${_heddaBlock()}${_ltBlock()}`; }
-function _mtPanel(){ return `<div class="rev-sec"><h3>🎧 Component 3 — Listening &amp; Analysing</h3><div class="sub">Work through every past paper (9MT0/03) — tick each as you do it.</div>${_checklist("mt-comp3-papers","Add a paper, e.g. 2025","Music Technology")}</div><div class="rev-sec"><h3>🎚️ Component 4 — Producing &amp; Analysing</h3><div class="sub">Every past paper (9MT0/04) — tick each as you do it.</div>${_checklist("mt-comp4-papers","Add a paper, e.g. 2025","Music Technology")}</div>`; }
+function _mtC3Keys(){ return _rlist("mt-comp3-papers").map(i=>"MT::C3 "+i.text); }
+function _mtC4Keys(){ return _rlist("mt-comp4-papers").map(i=>"MT::C4 "+i.text); }
+function _mtPanel(){
+  const rc=_state.revConf||{};
+  const c3=_sumKeys(_mtC3Keys()), c4=_sumKeys(_mtC4Keys());
+  const papers=`<div class="rev-sec"><h3>📝 Past papers — practice</h3><div class="sub">Do each under timed conditions, then mark it. Log time with +30m / +1h; 🌙 sets one aside.</div>`
+    +`<div class="mgrp">🎧 Component 3 · Listening &amp; Analysing &nbsp;<span class="mgrp-h">${_fmtHrs(c3.sa)} / ${_fmtHrs(c3.ea)}${c3.ed?` · ${_fmtHrs(c3.ed)} set aside`:''}</span></div>${_timedList("mt-comp3-papers","MT::C3 ","Add a paper, e.g. 2021")}`
+    +`<div class="mgrp">🎚️ Component 4 · Producing &amp; Analysing &nbsp;<span class="mgrp-h">${_fmtHrs(c4.sa)} / ${_fmtHrs(c4.ea)}${c4.ed?` · ${_fmtHrs(c4.ed)} set aside`:''}</span></div>${_timedList("mt-comp4-papers","MT::C4 ","Add a paper, e.g. 2021")}</div>`;
+  const topics=(_mocksFor("Music Technology")[0]||{}).topics||[];
+  let lastG=null, rows="";
+  topics.forEach(tp=>{ const nm=_topicName(tp), g=(tp&&tp.g)||""; if(g&&g!==lastG){ rows+=`<div class="mgrp">${esc(g)}</div>`; lastG=g; } rows+=_mathsTaskRow("Music Technology::"+nm,nm,{topic:nm,sub:"Music Technology",v:rc["Music Technology::"+nm]||""},""); });
+  const content=`<div class="rev-sec"><h3>📖 Content revision</h3><div class="sub">The three Areas of Study — set confidence (✗ ~ ✓) and log time. Want notes or a quiz on any of these? Ask me in chat.</div>${rows}</div>`;
+  return `${papers}${content}`;
+}
 /* ── Geography: topics as timed tasks + confidence, split by the two mock halves ── */
 function _geoKeys(){ const out=[]; _mocksFor("Geography").forEach(m=>m.topics.forEach(tp=>out.push("Geography::"+_topicName(tp)))); return out; }
 function _geoPanel(){
