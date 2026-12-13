@@ -854,6 +854,7 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
 .mmock-d{font-size:.64rem;font-weight:700;color:var(--dim);white-space:nowrap}
 .mgrp{font-size:.6rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#7aa8e0;margin:12px 0 2px;padding-top:8px;border-top:1px dashed var(--line)}
 .mgrp:first-of-type{border-top:0;padding-top:0;margin-top:4px}
+.mgrp-h{font-weight:700;color:var(--dim);text-transform:none;letter-spacing:0}
 .mpaste{width:100%;box-sizing:border-box;min-height:92px;resize:vertical;background:var(--bg);border:1px solid var(--line);border-radius:10px;color:var(--txt);font:inherit;font-size:.72rem;line-height:1.4;padding:9px 11px;font-family:ui-monospace,Menlo,monospace}
 .mpaste:focus{outline:none;border-color:rgba(74,122,191,.5)}
 .mpaste-msg{font-size:.66rem;color:#8fcfa8;margin-top:6px;min-height:1em;line-height:1.4}
@@ -1316,7 +1317,7 @@ const CUSTOM_KEY = "iolo_custom_tasks";
    (guarded — some webviews block it). The durable copy is ~/iolo-plan/state.json
    via the /state endpoint; newest timestamp wins on load. */
 const MASTER="iolo_plan_master";
-const BUILD="2026-12-12g-maths-timepaste";   /* bump each deploy; logged to console so we can tell which code a device is running */
+const BUILD="2026-12-13a-drama-hedda";   /* bump each deploy; logged to console so we can tell which code a device is running */
 function _diag(m){ try{ console.log("[plan]", m); }catch(e){} }  /* console-only now; the on-screen #diag line was removed */
 /* ?fresh — discard THIS device's cached planner copy and reload clean from the cloud
    (use when a device is stuck showing stale data). Only clears our own key. */
@@ -4302,7 +4303,7 @@ Add a "Copy summary" button and keep a scrollable history of past summaries.`;
 window.saveRevStatus=function(sub){ const el=document.getElementById("rvstat-inp"); if(!el) return; if(!_state.revStatus||typeof _state.revStatus!=="object") _state.revStatus={}; _state.revStatus[sub]=el.value; _persist(); _flash(); const b=document.getElementById("rvstat-saved"); if(b){ b.textContent="✓ saved"; setTimeout(()=>{ if(b) b.textContent=""; },1600); } };
 window.addRevLog=function(sub){ const el=document.getElementById("rvlog-inp"); if(!el) return; const t=(el.value||"").trim(); const hEl=document.getElementById("rvlog-h"); const h=parseFloat(hEl&&hEl.value); if(!t&&!(h>0)) return; if(!Array.isArray(_state.revLog)) _state.revLog=[]; _state.revLog.push({id:"rl"+Date.now(),sub,date:dateStr(TODAY),text:t,h:(h>0?Math.round(h*4)/4:0)}); _persist(); _flash(); renderRevision(); };
 let _revFocusId=null;   /* id to re-focus after the next renderRevision (keeps the add box live) */
-const DRAMA_KEYS=["drama-ocg-scenes","drama-ocg-10m","drama-hedda-matrix","drama-hedda-essay","drama-lt-plans","drama-lt-essays"];
+const DRAMA_KEYS=["drama-ocg-scenes","drama-ocg-10m","drama-lt-plans","drama-lt-essays"];  /* Hedda now uses timed tasks (mathsProg), not checklists */
 const MT_KEYS=["mt-comp3-papers","mt-comp4-papers"];
 function _subjKeys(sub){ return sub==="Drama"?DRAMA_KEYS:["rev-"+String(sub).toLowerCase().replace(/[^a-z]+/g,"-").replace(/^-|-$/g,"")]; }
 function _sumListEst(keys,onlyDone){ let s=0; keys.forEach(k=>{ _rlist(k).forEach(i=>{ if(onlyDone&&!i.done) return; s+=(+i.est||0); }); }); return Math.round(s*4)/4; }
@@ -4328,7 +4329,7 @@ function _revFreeWeek(){ let f=0; try{ _weekDays().forEach(ds=>{ const c=_freeCa
 /* readiness = automatic, from stuff you already maintain: Maths/Geog topic RAG + Drama checklist ticks (no manual hours) */
 function _ragStats(sub){ const rc=_state.revConf||{}; const topics=revTopics()[sub]||[]; let g=0,a=0,r=0; topics.forEach(tp=>{ const v=rc[sub+"::"+tp]; if(v==="g")g++; else if(v==="a")a++; else if(v==="r")r++; }); return {total:topics.length,g,a,r,rated:g+a+r}; }
 function _checkStats(keys){ let d=0,t=0; keys.forEach(k=>{ const items=_rlist(k); t+=items.length; d+=items.filter(i=>i.done).length; }); return {t,d}; }
-function _readiness(sub){ if(sub==="Drama"){ const c=_checkStats(DRAMA_KEYS); return c.t?{pct:Math.round(c.d/c.t*100),lbl:`${c.d}/${c.t} done`,has:true}:{has:false}; } if(sub==="Music Technology"){ const c=_checkStats(MT_KEYS); return c.t?{pct:Math.round(c.d/c.t*100),lbl:`${c.d}/${c.t} papers`,has:true}:{has:false}; } const rg=_ragStats(sub); if(rg.total) return {pct:Math.round(rg.g/rg.total*100),lbl:`${rg.g}/${rg.total} confident`,has:true}; return {has:false}; }
+function _readiness(sub){ if(sub==="Drama"){ const c=_checkStats(DRAMA_KEYS); let d=c.d,t=c.t; ["Drama::Hedda — Table","Drama::Hedda — Essay"].forEach(k=>{ t++; const m=(_state.mathsProg||{})[k]; if(m&&m.d) d++; }); return t?{pct:Math.round(d/t*100),lbl:`${d}/${t} done`,has:true}:{has:false}; } if(sub==="Music Technology"){ const c=_checkStats(MT_KEYS); return c.t?{pct:Math.round(c.d/c.t*100),lbl:`${c.d}/${c.t} papers`,has:true}:{has:false}; } const rg=_ragStats(sub); if(rg.total) return {pct:Math.round(rg.g/rg.total*100),lbl:`${rg.g}/${rg.total} confident`,has:true}; return {has:false}; }
 /* auto-pull the real tasks already in the planner (Satchel-synced) for this subject — upcoming, not done */
 function _revTasks(sub){ const d=gd(); const today=dateStr(TODAY); return [...TASKS,...getCustomTasks()].filter(t=>(t.sub||"")===sub && d[t.id]!==true && t.cat!=="reminder" && t.due && t.due>=today).map(t=>({t,due:t.due})).sort((a,b)=>a.due<b.due?-1:1); }
 function _revTasksBlock(sub){ const ts=_revTasks(sub); if(!ts.length) return ""; const rows=ts.slice(0,6).map(x=>{ const dd=new Date(x.due+"T12:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"}); const soon=_daysTo(x.due)<=7; return `<div class="rvtk-row"><span class="rvtk-dot" style="background:${subjColor(sub)||"#888"}"></span><span class="rvtk-t">${esc(x.t.title)}</span><span class="rvtk-d${soon?" soon":""}">${dd}</span></div>`; }).join(""); return `<div class="rev-sec"><h3>📌 Coming up — ${esc(subShort(sub))}</h3><div class="sub">Already in your planner (log time on these in 📅 Plan)</div>${rows}${ts.length>6?`<div class="ck-cnt">+${ts.length-6} more in Plan</div>`:""}</div>`; }
@@ -4347,7 +4348,21 @@ function _revLogBlock(sub){ const logs=(_state.revLog||[]).filter(l=>l.sub===sub
 function _revPapers(sub,title,sublabel,ph){ const papers=(_state.papers||[]).filter(p=>(p.sub||"")===sub).slice().sort((a,b)=>a.date<b.date?1:-1); const rows=papers.length?papers.map(p=>{ const pc=p.total>0?Math.round(p.score/p.total*100):0,c=_pcCol(pc); return `<div class="pl-row"><span class="pl-lbl">${esc(p.label)} <span class="s">· ${new Date(p.date+"T12:00").toLocaleDateString("en-GB",{day:"numeric",month:"short"})}</span></span><span class="pl-bar"><i style="width:${pc}%;background:${c}"></i></span><span class="pl-pc" style="color:${c}">${pc}%</span><span class="pl-x" onclick="delPaper('${p.id}')">✕</span></div>`; }).join(""):`<div class="rev-empty">No papers logged yet.</div>`; return `<div class="rev-sec"><h3>${title}</h3>${sublabel?`<div class="sub">${sublabel}</div>`:""}<div class="pl-form"><input class="lbl" id="pl-lbl" type="text" placeholder="${esc(ph)}" onkeydown="if(event.key==='Enter')addPaperFor('${_jsq(sub)}')"><input class="sc" id="pl-score" type="number" min="0" step="0.5" placeholder="score"><input class="sc" id="pl-total" type="number" min="1" step="1" placeholder="max"><button class="pl-add" onclick="addPaperFor('${_jsq(sub)}')">+ Add</button></div>${rows}</div>`; }
 function _promptBox(id,text){ return `<textarea id="${id}" class="rv-prompt" readonly rows="6">${esc(text)}</textarea><button class="pl-add" id="${id}-btn" onclick="copyPrompt('${id}')">📋 Copy prompt</button>`; }
 function _checklist(key,ph,sub){ const items=_rlist(key); const ndone=items.filter(i=>i.done).length; const rows=items.map(i=>`<div class="ck-row${i.done?' done':''}"><span class="ck-box" onclick="toggleRevListItem('${key}','${i.id}')">${i.done?'✓':''}</span><span class="ck-t">${esc(i.text)}</span>${sub?`<button class="ck-plan" title="Add to plan" onclick="planFromItem('${_jsq(sub)}','${_jsq(i.text)}')">📅</button>`:''}<span class="pl-x" onclick="delRevListItem('${key}','${i.id}')">✕</span></div>`).join(""); return `${rows}<div class="rvp-add"><input class="rvp-in" id="rli-${key}" type="text" placeholder="${esc(ph)}" onkeydown="if(event.key==='Enter')addRevListItem('${key}')"><button class="pl-add" onclick="addRevListItem('${key}')">+ Add</button></div>${items.length?`<div class="ck-cnt">${ndone}/${items.length} done</div>`:""}`; }
-function _dramaPanel(){ return `<div class="rev-sec"><h3>🎭 OCG — Our Country's Good</h3><div class="sub">Scene summary tables → then 10-marker practice</div><h4 class="rv-stage">1 · Scene summary tables</h4>${_checklist("drama-ocg-scenes","Add a scene, e.g. Act 1 Sc 1","Drama")}<h4 class="rv-stage">2 · 10-marker practice</h4>${_checklist("drama-ocg-10m","Add a 10-marker done / to do","Drama")}</div><div class="rev-sec"><h3>🎭 Hedda Gabler</h3><div class="sub">Character matrices → then essay planners</div><h4 class="rv-stage">1 · Character matrices</h4>${_checklist("drama-hedda-matrix","Add a character, e.g. Hedda","Drama")}<h4 class="rv-stage">2 · Essay planners</h4>${_checklist("drama-hedda-essay","e.g. Tesman essay, Brack essay","Drama")}</div><div class="rev-sec"><h3>🎭 Live Theatre</h3><div class="sub">Essay plans → then write the essays</div><h4 class="rv-stage">1 · Essay plans</h4>${_checklist("drama-lt-plans","Add a question to plan","Drama")}<h4 class="rv-stage">2 · Essays written</h4>${_checklist("drama-lt-essays","Add an essay you've written","Drama")}</div>`; }
+/* ── Hedda Gabler character work: Table + Essay per character, timed (reuses the mathsProg store) ── */
+const HEDDA_CHARS=[{n:"Hedda",mock:true},{n:"Tesman"},{n:"Løvborg"},{n:"Thea"},{n:"Brack"},{n:"Juliane (JuJu)"},{n:"Bertha"}];
+function _hdKeys(){ const out=[]; HEDDA_CHARS.forEach(c=>{ out.push("Drama::"+c.n+" — Table"); out.push("Drama::"+c.n+" — Essay"); }); return out; }
+function _heddaRows(c){ return _mathsTaskRow("Drama::"+c.n+" — Table", c.n+" — Table", null, "")+_mathsTaskRow("Drama::"+c.n+" — Essay", c.n+" — Essay", null, ""); }
+function _heddaBlock(){
+  const mock=HEDDA_CHARS.filter(c=>c.mock), summer=HEDDA_CHARS.filter(c=>!c.mock);
+  let me=0,ms=0,se=0,ss=0;
+  mock.forEach(c=>["Table","Essay"].forEach(k=>{ const m=_mp("Drama::"+c.n+" — "+k); me+=(+m.e||0); ms+=(+m.s||0); }));
+  summer.forEach(c=>["Table","Essay"].forEach(k=>{ const m=_mp("Drama::"+c.n+" — "+k); se+=(+m.e||0); ss+=(+m.s||0); }));
+  return `<div class="rev-sec"><h3>🎭 Hedda Gabler — character work</h3><div class="sub">Each character gets a Table (analysis) then an Essay. Hedda is your mock essay; the others are mainly for the summer exams.</div>`
+   +`<div class="mgrp">🎯 For the January mock · Hedda &nbsp;<span class="mgrp-h">${_fmtHrs(ms)} / ${_fmtHrs(me)}</span></div>${mock.map(_heddaRows).join("")}`
+   +`<div class="mgrp">📅 For summer · other characters &nbsp;<span class="mgrp-h">${_fmtHrs(ss)} / ${_fmtHrs(se)}</span></div>${summer.map(_heddaRows).join("")}`
+   +`</div>`;
+}
+function _dramaPanel(){ return `<div class="rev-sec"><h3>🎭 OCG — Our Country's Good</h3><div class="sub">Scene summary tables → then 10-marker practice</div><h4 class="rv-stage">1 · Scene summary tables</h4>${_checklist("drama-ocg-scenes","Add a scene, e.g. Act 1 Sc 1","Drama")}<h4 class="rv-stage">2 · 10-marker practice</h4>${_checklist("drama-ocg-10m","Add a 10-marker done / to do","Drama")}</div>${_heddaBlock()}<div class="rev-sec"><h3>🎭 Live Theatre</h3><div class="sub">Essay plans → then write the essays</div><h4 class="rv-stage">1 · Essay plans</h4>${_checklist("drama-lt-plans","Add a question to plan","Drama")}<h4 class="rv-stage">2 · Essays written</h4>${_checklist("drama-lt-essays","Add an essay you've written","Drama")}</div>`; }
 function _mtPanel(){ return `<div class="rev-sec"><h3>🎧 Component 3 — Listening &amp; Analysing</h3><div class="sub">Work through every past paper (9MT0/03) — tick each as you do it.</div>${_checklist("mt-comp3-papers","Add a paper, e.g. 2025","Music Technology")}</div><div class="rev-sec"><h3>🎚️ Component 4 — Producing &amp; Analysing</h3><div class="sub">Every past paper (9MT0/04) — tick each as you do it.</div>${_checklist("mt-comp4-papers","Add a paper, e.g. 2025","Music Technology")}</div>`; }
 /* ════════ DAY PLANNER — schedule revision tasks onto a day (no times), separate from the calendar ════════ */
 function revPlan(){ if(!Array.isArray(_state.revPlan)) _state.revPlan=[]; return _state.revPlan; }
@@ -4369,6 +4384,7 @@ function _allRevItems(){
   const push=(sub,text)=>{ const t=(text||"").trim(); if(!t) return; const k=sub+"|"+t; if(seen.has(k)) return; seen.add(k); out.push({sub,text:t}); };
   const tp=revTopics(); Object.keys(tp).forEach(s=>tp[s].forEach(t=>push(s,t)));
   DRAMA_KEYS.forEach(k=>_rlist(k).forEach(i=>push("Drama",i.text)));
+  _hdKeys().forEach(k=>push("Drama",k.replace(/^Drama::/,"")));
   MT_KEYS.forEach(k=>_rlist(k).forEach(i=>push("Music Technology",(/paper/i.test(i.text)?"":"Paper ")+i.text)));
   return out;
 }
