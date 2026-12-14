@@ -1325,7 +1325,7 @@ const CUSTOM_KEY = "iolo_custom_tasks";
    (guarded — some webviews block it). The durable copy is ~/iolo-plan/state.json
    via the /state endpoint; newest timestamp wins on load. */
 const MASTER="iolo_plan_master";
-const BUILD="2026-12-14a-mt-paste";   /* bump each deploy; logged to console so we can tell which code a device is running */
+const BUILD="2026-12-14b-geog-paste";   /* bump each deploy; logged to console so we can tell which code a device is running */
 function _diag(m){ try{ console.log("[plan]", m); }catch(e){} }  /* console-only now; the on-screen #diag line was removed */
 /* ?fresh — discard THIS device's cached planner copy and reload clean from the cloud
    (use when a device is stuck showing stale data). Only clears our own key. */
@@ -4423,7 +4423,8 @@ function _geoPanel(){
     const rows=m.topics.map(tp=>{ const nm=_topicName(tp); return _mathsTaskRow("Geography::"+nm,nm,{topic:nm,sub:"Geography",v:rc["Geography::"+nm]||""},""); }).join("");
     return `<div class="rev-sec mmock"><div class="mmock-h"><h3>${m.mock==="Physical"?'🏜️':'🌍'} ${esc(m.mock)} mock</h3><span class="mmock-d">${new Date(m.date+"T12:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})}${ex>=0?` · ${ex}d`:''}</span></div><div class="sub">${intro[m.mock]||""}</div><div class="mgrp">Topics &nbsp;<span class="mgrp-h">${_fmtHrs(t.sa)} / ${_fmtHrs(t.ea)}${t.ed?` · ${_fmtHrs(t.ed)} set aside`:''}</span></div>${rows}</div>`; }).join("");
   const mark=`<div class="rev-sec"><h3>◆ Mark my work with me</h3><div class="sub">Copy this, start a chat with me, and paste your 6/10-marker answer — I mark it to the 2027 grids (PEEELHEEL).</div>${_promptBox("gmark",GEOG_MARK_PROMPT)}</div>`;
-  return `${sections}${mark}`;
+  const paste=`<div class="rev-sec"><h3>⬇ Paste from your Geography site</h3><div class="sub">Paste an <b>IOLO GEOG SUMMARY</b> block — it logs time and sets each topic's confidence from your marks.</div><textarea id="geogpaste" class="mpaste" placeholder="IOLO GEOG SUMMARY v1&#10;…&#10;END"></textarea><div id="geogpaste-msg" class="mpaste-msg">${esc(_geogPasteMsg||"")}</div><div class="mpaste-row"><button class="pl-add" onclick="applyGeogPaste()">Update from paste</button><button class="mpaste-clr" onclick="_geogPasteMsg='';document.getElementById('geogpaste').value='';document.getElementById('geogpaste-msg').textContent='';">Clear</button></div></div>`;
+  return `${sections}${mark}${paste}`;
 }
 /* ════════ DAY PLANNER — schedule revision tasks onto a day (no times), separate from the calendar ════════ */
 function revPlan(){ if(!Array.isArray(_state.revPlan)) _state.revPlan=[]; return _state.revPlan; }
@@ -4625,9 +4626,12 @@ window.applyMathsPaste=function(){
 /* ── Music Tech paste parser: IOLO MUSIC TECH SUMMARY v1 → log paper time + content time/confidence ── */
 let _mtPasteMsg="";
 function _mtContentList(){ const out=[]; ((_mocksFor("Music Technology")[0]||{}).topics||[]).forEach(tp=>{ const nm=_topicName(tp); out.push({key:"Music Technology::"+nm, name:nm, toks:_mToks(nm)}); }); return out; }
-function _matchMtTopic(raw){ const list=_mtContentList(); const q=_mToks(raw); if(!q.length) return null; const qs=new Set(q); let best=null,bs=-1;
+function _fuzzyTopic(raw,list){ const q=_mToks(raw); if(!q.length) return null; const qs=new Set(q); let best=null,bs=-1;
   list.forEach(t=>{ const p=t.toks; if(!p.length) return; const small=p.length<=q.length?p:q, big=p.length<=q.length?qs:new Set(p); let inter=0; small.forEach(w=>{ if(big.has(w)) inter++; }); if(inter!==small.length) return; const score=inter*10-Math.abs(p.length-q.length); if(score>bs){ bs=score; best=t; } });
   return best; }
+function _matchMtTopic(raw){ return _fuzzyTopic(raw,_mtContentList()); }
+function _geoTopicList(){ const out=[]; _mocksFor("Geography").forEach(m=>m.topics.forEach(tp=>{ const nm=_topicName(tp); out.push({key:"Geography::"+nm, name:nm, toks:_mToks(nm)}); })); return out; }
+function _matchGeogTopic(raw){ return _fuzzyTopic(raw,_geoTopicList()); }
 function _mtPaperFrom(raw){ const s=(raw||"").toLowerCase(); const ym=s.match(/\b(20\d\d)\b/); if(!ym) return null; const yr=ym[1]; let comp=null;
   if(/\b(?:c|comp|component|paper)\s*0?3\b/.test(s)||/\b03\b/.test(s)||/listen/.test(s)) comp="3";
   else if(/\b(?:c|comp|component|paper)\s*0?4\b/.test(s)||/\b04\b/.test(s)||/produc/.test(s)) comp="4";
@@ -4653,6 +4657,29 @@ window.applyMtPaste=function(){
   const bits=[]; if(papUpd) bits.push(papUpd+" paper"+(papUpd!==1?"s":"")+" logged"); if(topUpd) bits.push(topUpd+" topic"+(topUpd!==1?"s":"")+" updated");
   _mtPasteMsg=bits.length?("✓ "+bits.join(" · ")):"Nothing matched — check the names against the list above.";
   if(unmatched.length) _mtPasteMsg+="  ·  Couldn't match: "+unmatched.slice(0,6).join(", ")+(unmatched.length>6?` +${unmatched.length-6} more`:"");
+  renderRevision();
+};
+/* ── Geography paste parser: IOLO GEOG SUMMARY v1 → log topic time + confidence (from acc or mark) ── */
+let _geogPasteMsg="";
+window.applyGeogPaste=function(){
+  const ta=document.getElementById('geogpaste'); const txt=ta?ta.value:"";
+  if(!txt.trim()){ _geogPasteMsg="Paste a summary first."; renderRevision(); return; }
+  let upd=0; const unmatched=[];
+  txt.split(/\r?\n/).forEach(ln=>{ const L=ln.trim();
+    if(!/^[-•]/.test(L)) return;
+    const parts=L.replace(/^[-•]\s*/,"").split("|").map(x=>x.trim()); const name=parts[0]; if(!name) return;
+    const f={}; parts.slice(1).forEach(p=>{ const mm=p.match(/^([a-z_]+)\s*:\s*(.+)$/i); if(mm) f[mm[1].toLowerCase()]=mm[2].trim(); });
+    const tp=_matchGeogTopic(name); if(!tp){ unmatched.push(name); return; }
+    const m=_mp(tp.key); let did=false; const mins=parseFloat(f.mins);
+    if(!isNaN(mins)&&mins>0){ m.s=Math.round(((+m.s||0)+mins/60)*4)/4; did=true; }
+    let acc=parseFloat(String(f.acc||"").replace('%',''));
+    if(isNaN(acc)&&f.mark){ const mk=String(f.mark).match(/(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)/); if(mk){ const d=parseFloat(mk[2]); if(d>0) acc=parseFloat(mk[1])/d*100; } }
+    if(!isNaN(acc)){ _state.revConf=_state.revConf||{}; _state.revConf[tp.key]=acc>=80?"g":(acc>=50?"a":"r"); did=true; }
+    if(did){ m.d=true; upd++; }
+  });
+  _persist(); _flash();
+  _geogPasteMsg=upd?("✓ "+upd+" topic"+(upd!==1?"s":"")+" updated"):"Nothing matched — check the names against the topics above.";
+  if(unmatched.length) _geogPasteMsg+="  ·  Couldn't match: "+unmatched.slice(0,6).join(", ")+(unmatched.length>6?` +${unmatched.length-6} more`:"");
   renderRevision();
 };
 function renderRevision(){
