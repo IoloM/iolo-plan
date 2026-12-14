@@ -860,6 +860,33 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
 .mtk-defer.on{opacity:.95;color:#f0c674}
 .mtk.deferred{opacity:.5}
 .mtk.deferred .mtk-t{color:var(--muted)}
+/* workload dashboard */
+.wl{padding:14px 16px}
+.wl-head{font-size:.8rem;font-weight:800;color:var(--txt-strong);display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.wl-sub{font-size:.62rem;color:var(--dim);font-weight:600}
+.wl-big{display:flex;gap:6px;margin:12px 0 10px}
+.wl-stat{flex:1;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:8px 4px;text-align:center;min-width:0}
+.wl-stat b{display:block;font-size:1.15rem;font-weight:800;color:var(--txt-strong);line-height:1.05;font-variant-numeric:tabular-nums}
+.wl-stat span{display:block;font-size:.56rem;color:var(--dim);margin-top:3px;letter-spacing:.02em}
+.wl-stat.hot b{color:#e8a0a0}
+.wl-prog{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.wl-pbar{flex:1;height:8px;max-width:none}
+.wl-pbar i{background:#6ab07f}
+.wl-pct{font-size:.62rem;color:var(--muted);white-space:nowrap;font-weight:700}
+.wl-feas{font-size:.66rem;line-height:1.45;border-radius:8px;padding:8px 10px;margin-bottom:10px}
+.wl-feas.ok{background:rgba(106,176,127,.12);color:#8fcfa8}
+.wl-feas.warn{background:rgba(224,160,48,.12);color:#e0b84a}
+.wl-feas b{font-weight:800}
+.wl-srows{display:flex;flex-direction:column;gap:2px}
+.wl-srow{display:grid;grid-template-columns:auto 1fr auto auto 54px;align-items:center;gap:8px;padding:4px 0;font-size:.68rem;cursor:pointer;border-radius:6px}
+.wl-srow:hover{background:var(--line)}
+.wl-snm{font-weight:800;white-space:nowrap}
+.wl-srem{color:var(--txt-strong);font-weight:700;white-space:nowrap}
+.wl-sday{color:var(--dim);font-size:.6rem;text-align:right;white-space:nowrap}
+.wl-spd{color:var(--muted);font-size:.6rem;text-align:right;white-space:nowrap}
+.wl-sbar{width:54px;height:6px}
+.wl-note{font-size:.6rem;color:var(--dim);margin-top:9px;line-height:1.4}
+.wl-note b{color:var(--muted)}
 .hd-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:.64rem;color:var(--dim);line-height:1.35}
 .hd-toggle{flex:0 0 auto;cursor:pointer;background:var(--bg);border:1px solid var(--line);border-radius:999px;color:var(--muted);font:inherit;font-size:.62rem;font-weight:700;padding:4px 10px;white-space:nowrap}
 .hd-toggle:hover{border-color:#7aa8e0;color:var(--txt)}
@@ -1325,7 +1352,7 @@ const CUSTOM_KEY = "iolo_custom_tasks";
    (guarded — some webviews block it). The durable copy is ~/iolo-plan/state.json
    via the /state endpoint; newest timestamp wins on load. */
 const MASTER="iolo_plan_master";
-const BUILD="2026-12-14b-geog-paste";   /* bump each deploy; logged to console so we can tell which code a device is running */
+const BUILD="2026-12-14c-workload";   /* bump each deploy; logged to console so we can tell which code a device is running */
 function _diag(m){ try{ console.log("[plan]", m); }catch(e){} }  /* console-only now; the on-screen #diag line was removed */
 /* ?fresh — discard THIS device's cached planner copy and reload clean from the cloud
    (use when a device is stuck showing stale data). Only clears our own key. */
@@ -4380,6 +4407,50 @@ const LT_SCENES=["Opening","Out of Money","Victor","Ending"];
 function _ltFixedKeys(){ return LT_SCENES.map(s=>"Drama::LT — "+s).concat(["Drama::LT — Intro"]); }
 window.delTimedItem=function(listKey,prefix,text){ _state.revLists[listKey]=_rlist(listKey).filter(i=>i.text!==text); if(_state.mathsProg) delete _state.mathsProg[prefix+text]; _persist(); _flash(); renderRevision(); };
 function _sumKeys(keys){ let e=0,s=0,ea=0,sa=0,ed=0,nd=0; keys.forEach(k=>{ const m=_mp(k); const E=+m.e||0,S=+m.s||0; e+=E; s+=S; if(m.x){ ed+=E; nd++; } else { ea+=E; sa+=S; } }); return {e,s,ea,sa,ed,nDef:nd}; }
+/* ──── workload / pace dashboard (all subjects) ──── */
+function _allSubjKeys(sub){
+  if(sub==="Mathematics") return _mathsKeys();
+  if(sub==="Drama") return _dramaTaskKeys();
+  if(sub==="Geography") return _geoKeys();
+  if(sub==="Music Technology") return _mtC3Keys().concat(_mtC4Keys(), _mtContentList().map(c=>c.key));
+  return [];
+}
+function _remainKeys(keys){ let r=0; keys.forEach(k=>{ const m=_mp(k); if(m.x) return; r+=Math.max(0,(+m.e||0)-(+m.s||0)); }); return r; }
+function _revWorkload(){
+  let need=0,done=0,remain=0,perDay=0,maxDays=0,noE=0; const rows=[];
+  REV_SUBJECTS.forEach(sub=>{
+    const keys=_allSubjKeys(sub); const t=_sumKeys(keys); const rem=_remainKeys(keys);
+    keys.forEach(k=>{ const m=_mp(k); if(!m.x && !m.e) noE++; });
+    const ex=_examFor(sub), days=ex?Math.max(1,ex.n):null, pd=days?rem/days:0;
+    need+=t.ea; done+=t.sa; remain+=rem; perDay+=pd; if(days&&days>maxDays) maxDays=days;
+    rows.push({sub,rem,done:t.sa,days,pd,ex});
+  });
+  if(remain<=0 && done<=0) return "";
+  let free=0; for(let i=0;i<=maxDays;i++){ const f=_freeCap(dateStr(addDays(TODAY,i))); if(f!=null) free+=f; }
+  free=Math.round(free*4)/4;
+  const perWeek=perDay*7, pct=need>0?Math.round(done/need*100):0;
+  const feas = remain<=free
+    ? `<div class="wl-feas ok">✓ This fits — you've about <b>${_fmtHrs(free)}</b> of free study time before your mocks. Keep to ~${_fmtHrs(perDay)}/day and you're there.</div>`
+    : `<div class="wl-feas warn">⚠ This is about <b>${_fmtHrs(remain-free)}</b> more than the ~${_fmtHrs(free)} of free time you have before mocks. Tap 🌙 to set aside lower-priority tasks, or trim the hours on a few — the numbers update instantly.</div>`;
+  const subRows=rows.filter(r=>r.rem>0||r.done>0).sort((a,b)=>b.pd-a.pd).map(r=>{
+    const c=subjColor(r.sub)||"#888", w=Math.min(100,Math.round(r.pd/Math.max(perDay,0.1)*100));
+    return `<div class="wl-srow" onclick="setRevSub('${_jsq(r.sub)}')"><span class="wl-snm" style="color:${c}">${esc(subShort(r.sub))}</span><span class="wl-srem">${_fmtHrs(r.rem)} left</span><span class="wl-sday">${r.ex?"mock in "+r.ex.n+"d":"–"}</span><span class="wl-spd">${r.pd>0?_fmtHrs(r.pd)+"/day":"–"}</span><span class="pl-bar wl-sbar"><i style="width:${w}%;background:${c}"></i></span></div>`;
+  }).join("");
+  const noteE = noE ? `<div class="wl-note"><b>${noE}</b> task${noE===1?'':'s'} have no hours set yet (mostly Music Tech content) — add an estimate on the row so they count toward the total.</div>` : "";
+  return `<div class="rev-sec wl">
+    <div class="wl-head">⏱ Revision workload <span class="wl-sub">to finish everything before each mock</span></div>
+    <div class="wl-big">
+      <div class="wl-stat hot"><b>${_fmtHrs(remain)}</b><span>TO GO</span></div>
+      <div class="wl-stat"><b>${_fmtHrs(done)}</b><span>DONE</span></div>
+      <div class="wl-stat"><b>${perDay>0?_fmtHrs(perDay):'–'}</b><span>NEEDED / DAY</span></div>
+      <div class="wl-stat"><b>${perWeek>0?_fmtHrs(perWeek):'–'}</b><span>NEEDED / WEEK</span></div>
+    </div>
+    <div class="wl-prog"><span class="pl-bar wl-pbar"><i style="width:${pct}%"></i></span><span class="wl-pct">${pct}% of ${_fmtHrs(need)}</span></div>
+    ${feas}
+    <div class="wl-srows">${subRows}</div>
+    ${noteE}
+  </div>`;
+}
 function _ocgKeys(){ return _rlist("drama-ocg-scenes").map(i=>"Drama::"+i.text); }
 function _ltQKeys(){ return _rlist("drama-lt-questions").map(i=>"Drama::"+i.text); }
 function _dramaTaskKeys(){ return _ocgKeys().concat(_ltFixedKeys()).concat(_ltQKeys()).concat(_hdKeys()); }
@@ -4708,7 +4779,7 @@ function renderRevision(){
     panel=`${_planCoverage(sub)}${_revTasksBlock(sub)}${_revRagOne(sub)}`;
   }
   const _sy=window.scrollY;
-  host.innerHTML=`<div class="rev-wrap">${banner}${cd}${_revTally()}${tabs}${panel}</div>`;
+  host.innerHTML=`<div class="rev-wrap">${banner}${cd}${_revTally()}${_revWorkload()}${tabs}${panel}</div>`;
   try{ window.scrollTo(0,_sy); }catch(e){}
   if(_revFocusId){ const _fe=document.getElementById(_revFocusId); _revFocusId=null; if(_fe){ try{ _fe.focus(); if(_fe.setSelectionRange&&typeof _fe.value==="string") _fe.setSelectionRange(_fe.value.length,_fe.value.length); }catch(e){} } }
 }
