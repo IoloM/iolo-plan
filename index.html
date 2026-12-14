@@ -1325,7 +1325,7 @@ const CUSTOM_KEY = "iolo_custom_tasks";
    (guarded — some webviews block it). The durable copy is ~/iolo-plan/state.json
    via the /state endpoint; newest timestamp wins on load. */
 const MASTER="iolo_plan_master";
-const BUILD="2026-12-13e-musictech";   /* bump each deploy; logged to console so we can tell which code a device is running */
+const BUILD="2026-12-14a-mt-paste";   /* bump each deploy; logged to console so we can tell which code a device is running */
 function _diag(m){ try{ console.log("[plan]", m); }catch(e){} }  /* console-only now; the on-screen #diag line was removed */
 /* ?fresh — discard THIS device's cached planner copy and reload clean from the cloud
    (use when a device is stuck showing stale data). Only clears our own key. */
@@ -4410,7 +4410,8 @@ function _mtPanel(){
   let lastG=null, rows="";
   topics.forEach(tp=>{ const nm=_topicName(tp), g=(tp&&tp.g)||""; if(g&&g!==lastG){ rows+=`<div class="mgrp">${esc(g)}</div>`; lastG=g; } rows+=_mathsTaskRow("Music Technology::"+nm,nm,{topic:nm,sub:"Music Technology",v:rc["Music Technology::"+nm]||""},""); });
   const content=`<div class="rev-sec"><h3>📖 Content revision</h3><div class="sub">The three Areas of Study — set confidence (✗ ~ ✓) and log time. Want notes or a quiz on any of these? Ask me in chat.</div>${rows}</div>`;
-  return `${papers}${content}`;
+  const paste=`<div class="rev-sec"><h3>⬇ Paste from your Music Tech site</h3><div class="sub">Paste an <b>IOLO MUSIC TECH SUMMARY</b> block — it logs paper time, ticks topics, logs time and sets confidence instantly.</div><textarea id="mtpaste" class="mpaste" placeholder="IOLO MUSIC TECH SUMMARY v1&#10;…&#10;END"></textarea><div id="mtpaste-msg" class="mpaste-msg">${esc(_mtPasteMsg||"")}</div><div class="mpaste-row"><button class="pl-add" onclick="applyMtPaste()">Update from paste</button><button class="mpaste-clr" onclick="_mtPasteMsg='';document.getElementById('mtpaste').value='';document.getElementById('mtpaste-msg').textContent='';">Clear</button></div></div>`;
+  return `${papers}${content}${paste}`;
 }
 /* ── Geography: topics as timed tasks + confidence, split by the two mock halves ── */
 function _geoKeys(){ const out=[]; _mocksFor("Geography").forEach(m=>m.topics.forEach(tp=>out.push("Geography::"+_topicName(tp)))); return out; }
@@ -4619,6 +4620,39 @@ window.applyMathsPaste=function(){
   if(timeUpd) bits.push(timeUpd+" time estimate"+(timeUpd!==1?"s":"")+" set");
   _mPasteMsg=bits.length?("✓ "+bits.join(" · ")):"No matching chapters found — check the names match the list above.";
   if(unmatched.length) _mPasteMsg+="  ·  Couldn't match: "+unmatched.slice(0,6).join(", ")+(unmatched.length>6?` +${unmatched.length-6} more`:"");
+  renderRevision();
+};
+/* ── Music Tech paste parser: IOLO MUSIC TECH SUMMARY v1 → log paper time + content time/confidence ── */
+let _mtPasteMsg="";
+function _mtContentList(){ const out=[]; ((_mocksFor("Music Technology")[0]||{}).topics||[]).forEach(tp=>{ const nm=_topicName(tp); out.push({key:"Music Technology::"+nm, name:nm, toks:_mToks(nm)}); }); return out; }
+function _matchMtTopic(raw){ const list=_mtContentList(); const q=_mToks(raw); if(!q.length) return null; const qs=new Set(q); let best=null,bs=-1;
+  list.forEach(t=>{ const p=t.toks; if(!p.length) return; const small=p.length<=q.length?p:q, big=p.length<=q.length?qs:new Set(p); let inter=0; small.forEach(w=>{ if(big.has(w)) inter++; }); if(inter!==small.length) return; const score=inter*10-Math.abs(p.length-q.length); if(score>bs){ bs=score; best=t; } });
+  return best; }
+function _mtPaperFrom(raw){ const s=(raw||"").toLowerCase(); const ym=s.match(/\b(20\d\d)\b/); if(!ym) return null; const yr=ym[1]; let comp=null;
+  if(/\b(?:c|comp|component|paper)\s*0?3\b/.test(s)||/\b03\b/.test(s)||/listen/.test(s)) comp="3";
+  else if(/\b(?:c|comp|component|paper)\s*0?4\b/.test(s)||/\b04\b/.test(s)||/produc/.test(s)) comp="4";
+  return comp?{comp,yr}:null; }
+function _ensureMtPaper(comp,yr){ const lk="mt-comp"+comp+"-papers"; _state.revLists=_state.revLists||{}; const list=_rlist(lk).slice(); if(!list.some(i=>i.text===yr)){ list.push({id:"mt"+Date.now()+Math.floor(Math.random()*1e3),text:yr,done:false}); _state.revLists[lk]=list; } return "MT::C"+comp+" "+yr; }
+window.applyMtPaste=function(){
+  const ta=document.getElementById('mtpaste'); const txt=ta?ta.value:"";
+  if(!txt.trim()){ _mtPasteMsg="Paste a summary first."; renderRevision(); return; }
+  let topUpd=0, papUpd=0; const unmatched=[];
+  txt.split(/\r?\n/).forEach(ln=>{ const L=ln.trim();
+    if(!/^[-•]/.test(L)) return;
+    const parts=L.replace(/^[-•]\s*/,"").split("|").map(x=>x.trim()); const name=parts[0]; if(!name) return;
+    const f={}; parts.slice(1).forEach(p=>{ const mm=p.match(/^([a-z_]+)\s*:\s*(.+)$/i); if(mm) f[mm[1].toLowerCase()]=mm[2].trim(); });
+    const pap=_mtPaperFrom(name);
+    if(pap){ const m=_mp(_ensureMtPaper(pap.comp,pap.yr)); const mins=parseFloat(f.mins); if(!isNaN(mins)&&mins>0) m.s=Math.round(((+m.s||0)+mins/60)*4)/4; if(f.mark) m.mark=f.mark; m.d=true; papUpd++; return; }
+    const tp=_matchMtTopic(name); if(!tp){ unmatched.push(name); return; }
+    const m=_mp(tp.key); let did=false; const mins=parseFloat(f.mins);
+    if(!isNaN(mins)&&mins>0){ m.s=Math.round(((+m.s||0)+mins/60)*4)/4; did=true; }
+    const acc=parseFloat(String(f.acc||"").replace('%','')); if(!isNaN(acc)){ _state.revConf=_state.revConf||{}; _state.revConf[tp.key]=acc>=80?"g":(acc>=50?"a":"r"); did=true; }
+    if(did){ m.d=true; topUpd++; }
+  });
+  _persist(); _flash();
+  const bits=[]; if(papUpd) bits.push(papUpd+" paper"+(papUpd!==1?"s":"")+" logged"); if(topUpd) bits.push(topUpd+" topic"+(topUpd!==1?"s":"")+" updated");
+  _mtPasteMsg=bits.length?("✓ "+bits.join(" · ")):"Nothing matched — check the names against the list above.";
+  if(unmatched.length) _mtPasteMsg+="  ·  Couldn't match: "+unmatched.slice(0,6).join(", ")+(unmatched.length>6?` +${unmatched.length-6} more`:"");
   renderRevision();
 };
 function renderRevision(){
