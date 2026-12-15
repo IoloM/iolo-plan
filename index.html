@@ -887,6 +887,17 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
 .wl-sbar{width:54px;height:6px}
 .wl-note{font-size:.6rem;color:var(--dim);margin-top:9px;line-height:1.4}
 .wl-note b{color:var(--muted)}
+/* geography — website entry */
+.geo-openrow{display:flex;align-items:center;gap:10px;margin:6px 0 2px;flex-wrap:wrap}
+.geo-open{display:inline-block;background:#1f3a2a;color:#8fd3a3;text-decoration:none;font-weight:800;font-size:.8rem;padding:10px 18px;border-radius:8px;border:1px solid #2e5740}
+.geo-open:hover{background:#244631}
+.geo-edit{background:transparent;border:1px solid var(--line);color:var(--muted);font:inherit;font-size:.64rem;font-weight:700;border-radius:7px;padding:7px 10px;cursor:pointer}
+.geo-seturl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0 2px}
+.geo-urlin{flex:1 1 200px;min-width:0;background:var(--bg);border:1px solid var(--bord);border-radius:8px;color:var(--txt);font:inherit;font-size:.82rem;padding:9px 11px}
+.geo-hint{font-size:.62rem;color:var(--dim);margin-top:7px;line-height:1.45}
+.geo-steps{margin:12px 0 0;padding-left:20px;font-size:.72rem;color:var(--muted);line-height:1.55}
+.geo-steps li{margin:3px 0}
+.geo-steps b{color:var(--txt-strong)}
 .hd-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:.64rem;color:var(--dim);line-height:1.35}
 .hd-toggle{flex:0 0 auto;cursor:pointer;background:var(--bg);border:1px solid var(--line);border-radius:999px;color:var(--muted);font:inherit;font-size:.62rem;font-weight:700;padding:4px 10px;white-space:nowrap}
 .hd-toggle:hover{border-color:#7aa8e0;color:var(--txt)}
@@ -1352,7 +1363,7 @@ const CUSTOM_KEY = "iolo_custom_tasks";
    (guarded — some webviews block it). The durable copy is ~/iolo-plan/state.json
    via the /state endpoint; newest timestamp wins on load. */
 const MASTER="iolo_plan_master";
-const BUILD="2026-12-14c-workload";   /* bump each deploy; logged to console so we can tell which code a device is running */
+const BUILD="2026-12-15a-geog-site";   /* bump each deploy; logged to console so we can tell which code a device is running */
 function _diag(m){ try{ console.log("[plan]", m); }catch(e){} }  /* console-only now; the on-screen #diag line was removed */
 /* ?fresh — discard THIS device's cached planner copy and reload clean from the cloud
    (use when a device is stuck showing stale data). Only clears our own key. */
@@ -4486,17 +4497,23 @@ function _mtPanel(){
 }
 /* ── Geography: topics as timed tasks + confidence, split by the two mock halves ── */
 function _geoKeys(){ const out=[]; _mocksFor("Geography").forEach(m=>m.topics.forEach(tp=>out.push("Geography::"+_topicName(tp)))); return out; }
+let _geoEdit=false;
 function _geoPanel(){
-  const rc=_state.revConf||{}; const mocks=_mocksFor("Geography");
-  const intro={Physical:"Work through your teacher's question bank, then set each topic's confidence. Log time with +30m / +1h as you go.",
-               Human:"Revise each topic, then do exam questions — set confidence as you go. Want me to make revision notes or quiz you on any of these? Just ask in chat."};
-  const sections=mocks.map(m=>{ const ex=_daysTo(m.date); const keys=m.topics.map(tp=>"Geography::"+_topicName(tp)); const t=_sumKeys(keys);
-    const rows=m.topics.map(tp=>{ const nm=_topicName(tp); return _mathsTaskRow("Geography::"+nm,nm,{topic:nm,sub:"Geography",v:rc["Geography::"+nm]||""},""); }).join("");
-    return `<div class="rev-sec mmock"><div class="mmock-h"><h3>${m.mock==="Physical"?'🏜️':'🌍'} ${esc(m.mock)} mock</h3><span class="mmock-d">${new Date(m.date+"T12:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})}${ex>=0?` · ${ex}d`:''}</span></div><div class="sub">${intro[m.mock]||""}</div><div class="mgrp">Topics &nbsp;<span class="mgrp-h">${_fmtHrs(t.sa)} / ${_fmtHrs(t.ea)}${t.ed?` · ${_fmtHrs(t.ed)} set aside`:''}</span></div>${rows}</div>`; }).join("");
-  const mark=`<div class="rev-sec"><h3>◆ Mark my work with me</h3><div class="sub">Copy this, start a chat with me, and paste your 6/10-marker answer — I mark it to the 2027 grids (PEEELHEEL).</div>${_promptBox("gmark",GEOG_MARK_PROMPT)}</div>`;
+  const site=(_state.geoSite||"").trim();
+  const editing=_geoEdit||!site;
+  const siteCtl = editing
+    ? `<div class="geo-seturl"><input id="geo-url" class="geo-urlin" type="url" placeholder="Paste your site link, e.g. https://…" value="${esc(_geoEdit?site:"")}"><button class="pl-add" onclick="setGeoSite()">Save link</button>${site?`<button class="mpaste-clr" onclick="_geoEdit=false;renderRevision()">Cancel</button>`:''}</div>${site?'':`<div class="geo-hint">No link yet — once your Geography practice site is published, save its link here and this turns into a one-tap button.</div>`}`
+    : `<div class="geo-openrow"><a class="geo-open" href="${esc(site)}" target="_blank" rel="noopener">Open practice site ↗</a><button class="geo-edit" title="Change link" onclick="editGeoSite()">✎ link</button></div>`;
+  const siteCard=`<div class="rev-sec"><h3>🗺️ Geography practice site</h3>`
+    +`<div class="sub">Your whole Geography revision lives on your practice site now — the 10-markers &amp; essays, figures and live marking to the 2027 grids. This plan just tracks it.</div>`
+    +siteCtl
+    +`<ol class="geo-steps"><li>Open the site, pick a topic &amp; marks, and write your answer.</li><li>Get it marked, then tap <b>Copy summary</b>.</li><li>Paste it below — your Geography hours &amp; confidence update and feed the workload dashboard above.</li></ol>`
+    +`</div>`;
   const paste=`<div class="rev-sec"><h3>⬇ Paste from your Geography site</h3><div class="sub">Paste an <b>IOLO GEOG SUMMARY</b> block — it logs time and sets each topic's confidence from your marks.</div><textarea id="geogpaste" class="mpaste" placeholder="IOLO GEOG SUMMARY v1&#10;…&#10;END"></textarea><div id="geogpaste-msg" class="mpaste-msg">${esc(_geogPasteMsg||"")}</div><div class="mpaste-row"><button class="pl-add" onclick="applyGeogPaste()">Update from paste</button><button class="mpaste-clr" onclick="_geogPasteMsg='';document.getElementById('geogpaste').value='';document.getElementById('geogpaste-msg').textContent='';">Clear</button></div></div>`;
-  return `${sections}${mark}${paste}`;
+  return `${siteCard}${paste}`;
 }
+window.setGeoSite=function(){ const el=document.getElementById('geo-url'); let u=((el&&el.value)||'').trim(); if(u && !/^https?:\/\//i.test(u)) u='https://'+u; _state.geoSite=u; _geoEdit=false; _persist(); _flash(); renderRevision(); };
+window.editGeoSite=function(){ _geoEdit=true; renderRevision(); };
 /* ════════ DAY PLANNER — schedule revision tasks onto a day (no times), separate from the calendar ════════ */
 function revPlan(){ if(!Array.isArray(_state.revPlan)) _state.revPlan=[]; return _state.revPlan; }
 let _planExtraDays=[];   /* transient: specific days revealed via the date picker */
