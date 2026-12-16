@@ -1363,7 +1363,7 @@ const CUSTOM_KEY = "iolo_custom_tasks";
    (guarded — some webviews block it). The durable copy is ~/iolo-plan/state.json
    via the /state endpoint; newest timestamp wins on load. */
 const MASTER="iolo_plan_master";
-const BUILD="2026-12-15a-geog-site";   /* bump each deploy; logged to console so we can tell which code a device is running */
+const BUILD="2026-12-16a-geog-clean";   /* bump each deploy; logged to console so we can tell which code a device is running */
 function _diag(m){ try{ console.log("[plan]", m); }catch(e){} }  /* console-only now; the on-screen #diag line was removed */
 /* ?fresh — discard THIS device's cached planner copy and reload clean from the cloud
    (use when a device is stuck showing stale data). Only clears our own key. */
@@ -4532,7 +4532,7 @@ function _planCoverage(sub){ const items=_allRevItems().filter(it=>it.sub===sub)
 function _allRevItems(){
   const out=[], seen=new Set();
   const push=(sub,text)=>{ const t=(text||"").trim(); if(!t) return; const k=sub+"|"+t; if(seen.has(k)) return; seen.add(k); out.push({sub,text:t}); };
-  const tp=revTopics(); Object.keys(tp).forEach(s=>tp[s].forEach(t=>push(s,t)));
+  const tp=revTopics(); Object.keys(tp).forEach(s=>{ if(s==="Geography") return; tp[s].forEach(t=>push(s,t)); });  /* Geography is website-driven: no per-topic planner scheduling */
   _dramaTaskKeys().forEach(k=>push("Drama",k.replace(/^Drama::/,"")));
   MT_KEYS.forEach(k=>_rlist(k).forEach(i=>push("Music Technology",(/paper/i.test(i.text)?"":"Paper ")+i.text)));
   return out;
