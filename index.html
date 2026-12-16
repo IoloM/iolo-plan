@@ -1363,7 +1363,7 @@ const CUSTOM_KEY = "iolo_custom_tasks";
    (guarded — some webviews block it). The durable copy is ~/iolo-plan/state.json
    via the /state endpoint; newest timestamp wins on load. */
 const MASTER="iolo_plan_master";
-const BUILD="2026-12-16a-geog-clean";   /* bump each deploy; logged to console so we can tell which code a device is running */
+const BUILD="2026-12-16b-geog-tasks";   /* bump each deploy; logged to console so we can tell which code a device is running */
 function _diag(m){ try{ console.log("[plan]", m); }catch(e){} }  /* console-only now; the on-screen #diag line was removed */
 /* ?fresh — discard THIS device's cached planner copy and reload clean from the cloud
    (use when a device is stuck showing stale data). Only clears our own key. */
@@ -4505,12 +4505,18 @@ function _geoPanel(){
     ? `<div class="geo-seturl"><input id="geo-url" class="geo-urlin" type="url" placeholder="Paste your site link, e.g. https://…" value="${esc(_geoEdit?site:"")}"><button class="pl-add" onclick="setGeoSite()">Save link</button>${site?`<button class="mpaste-clr" onclick="_geoEdit=false;renderRevision()">Cancel</button>`:''}</div>${site?'':`<div class="geo-hint">No link yet — once your Geography practice site is published, save its link here and this turns into a one-tap button.</div>`}`
     : `<div class="geo-openrow"><a class="geo-open" href="${esc(site)}" target="_blank" rel="noopener">Open practice site ↗</a><button class="geo-edit" title="Change link" onclick="editGeoSite()">✎ link</button></div>`;
   const siteCard=`<div class="rev-sec"><h3>🗺️ Geography practice site</h3>`
-    +`<div class="sub">Your whole Geography revision lives on your practice site now — the 10-markers &amp; essays, figures and live marking to the 2027 grids. This plan just tracks it.</div>`
+    +`<div class="sub">Do your 10-markers &amp; essays on your practice site (live marking to the 2027 grids), then track each topic below and paste your marks back.</div>`
     +siteCtl
-    +`<ol class="geo-steps"><li>Open the site, pick a topic &amp; marks, and write your answer.</li><li>Get it marked, then tap <b>Copy summary</b>.</li><li>Paste it below — your Geography hours &amp; confidence update and feed the workload dashboard above.</li></ol>`
+    +`<ol class="geo-steps"><li>Open the site, pick a topic &amp; marks, and write your answer.</li><li>Get it marked, then tap <b>Copy summary</b>.</li><li>Paste it below — the topics below update and feed the workload dashboard above.</li></ol>`
     +`</div>`;
+  const rc=_state.revConf||{};
+  const sections=_mocksFor("Geography").map(m=>{
+    const ex=_daysTo(m.date); const keys=m.topics.map(tp=>"Geography::"+_topicName(tp)); const t=_sumKeys(keys);
+    const rows=m.topics.map(tp=>{ const nm=_topicName(tp); return _mathsTaskRow("Geography::"+nm,nm,{topic:nm,sub:"Geography",v:rc["Geography::"+nm]||""},""); }).join("");
+    return `<div class="rev-sec mmock"><div class="mmock-h"><h3>${m.mock==="Physical"?'🏜️':'🌍'} ${esc(m.mock)}</h3><span class="mmock-d">${new Date(m.date+"T12:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})}${ex>=0?` · ${ex}d`:''}</span></div><div class="sub">Practise each topic's questions on your site, then rate your confidence (✗ ~ ✓) and log the time.</div><div class="mgrp">Topics &nbsp;<span class="mgrp-h">${_fmtHrs(t.sa)} / ${_fmtHrs(t.ea)}${t.ed?` · ${_fmtHrs(t.ed)} set aside`:''}</span></div>${rows}</div>`;
+  }).join("");
   const paste=`<div class="rev-sec"><h3>⬇ Paste from your Geography site</h3><div class="sub">Paste an <b>IOLO GEOG SUMMARY</b> block — it logs time and sets each topic's confidence from your marks.</div><textarea id="geogpaste" class="mpaste" placeholder="IOLO GEOG SUMMARY v1&#10;…&#10;END"></textarea><div id="geogpaste-msg" class="mpaste-msg">${esc(_geogPasteMsg||"")}</div><div class="mpaste-row"><button class="pl-add" onclick="applyGeogPaste()">Update from paste</button><button class="mpaste-clr" onclick="_geogPasteMsg='';document.getElementById('geogpaste').value='';document.getElementById('geogpaste-msg').textContent='';">Clear</button></div></div>`;
-  return `${siteCard}${paste}`;
+  return `${siteCard}${sections}${paste}`;
 }
 window.setGeoSite=function(){ const el=document.getElementById('geo-url'); let u=((el&&el.value)||'').trim(); if(u && !/^https?:\/\//i.test(u)) u='https://'+u; _state.geoSite=u; _geoEdit=false; _persist(); _flash(); renderRevision(); };
 window.editGeoSite=function(){ _geoEdit=true; renderRevision(); };
@@ -4532,7 +4538,7 @@ function _planCoverage(sub){ const items=_allRevItems().filter(it=>it.sub===sub)
 function _allRevItems(){
   const out=[], seen=new Set();
   const push=(sub,text)=>{ const t=(text||"").trim(); if(!t) return; const k=sub+"|"+t; if(seen.has(k)) return; seen.add(k); out.push({sub,text:t}); };
-  const tp=revTopics(); Object.keys(tp).forEach(s=>{ if(s==="Geography") return; tp[s].forEach(t=>push(s,t)); });  /* Geography is website-driven: no per-topic planner scheduling */
+  const tp=revTopics(); Object.keys(tp).forEach(s=>tp[s].forEach(t=>push(s,t)));
   _dramaTaskKeys().forEach(k=>push("Drama",k.replace(/^Drama::/,"")));
   MT_KEYS.forEach(k=>_rlist(k).forEach(i=>push("Music Technology",(/paper/i.test(i.text)?"":"Paper ")+i.text)));
   return out;
