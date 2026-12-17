@@ -1368,7 +1368,7 @@ const CUSTOM_KEY = "iolo_custom_tasks";
    (guarded — some webviews block it). The durable copy is ~/iolo-plan/state.json
    via the /state endpoint; newest timestamp wins on load. */
 const MASTER="iolo_plan_master";
-const BUILD="2026-12-17b-three-mocks";   /* bump each deploy; logged to console so we can tell which code a device is running */
+const BUILD="2026-12-17c-tick-logging";   /* bump each deploy; logged to console so we can tell which code a device is running */
 function _diag(m){ try{ console.log("[plan]", m); }catch(e){} }  /* console-only now; the on-screen #diag line was removed */
 /* ?fresh — discard THIS device's cached planner copy and reload clean from the cloud
    (use when a device is stuck showing stale data). Only clears our own key. */
@@ -4333,6 +4333,7 @@ window.setRevConf=function(sub,topic,v){
   if(!_state.revConf||typeof _state.revConf!=="object") _state.revConf={};
   const k=sub+"::"+topic;
   _state.revConf[k]=(_state.revConf[k]===v?"":v);
+  _logTick("rag:"+k, _state.revConf[k]==="g"?0.5:0, topic);   /* mastering a topic (→✓) counts toward today */
   _persist(); _flash(); renderRevision();
 };
 window.addPaper=function(){
@@ -4410,7 +4411,7 @@ window.addPaperFor=function(sub){ const lblEl=document.getElementById("pl-lbl"),
 function _rlist(k){ if(!_state.revLists||typeof _state.revLists!=="object") _state.revLists={}; if(!Array.isArray(_state.revLists[k])) _state.revLists[k]=[]; return _state.revLists[k]; }
 window.addRevListItem=function(k){ const el=document.getElementById("rli-"+k); if(!el) return; const t=(el.value||"").trim(); if(!t) return; _rlist(k).push({id:"li"+Date.now(),text:t,done:false}); _persist(); _flash(); _revFocusId="rli-"+k; renderRevision(); };
 window.setRevListEst=function(k,id,v){ const it=_rlist(k).find(x=>x.id===id); if(it){ const n=parseFloat(v); it.est=(n>0?Math.round(n*4)/4:0); _persist(); _flash(); renderRevision(); } };
-window.toggleRevListItem=function(k,id){ const it=_rlist(k).find(x=>x.id===id); if(it){ it.done=!it.done; _persist(); _flash(); renderRevision(); } };
+window.toggleRevListItem=function(k,id){ const it=_rlist(k).find(x=>x.id===id); if(it){ it.done=!it.done; _logTick("paper:"+k+":"+id, it.done?(+it.est||_tickHrs(k)):0, it.text||k); _persist(); _flash(); renderRevision(); } };
 window.delRevListItem=function(k,id){ _state.revLists[k]=_rlist(k).filter(x=>x.id!==id); _persist(); _flash(); renderRevision(); };
 window.copyPrompt=function(id){ const el=document.getElementById(id); if(!el) return; const txt=(el.value!==undefined?el.value:el.textContent); try{ el.focus&&el.focus(); el.select&&el.select(); }catch(e){} try{ document.execCommand&&document.execCommand("copy"); }catch(e){} try{ if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(txt); }catch(e){} const b=document.getElementById(id+"-btn"); if(b){ const o=b.textContent; b.textContent="✓ Copied"; setTimeout(()=>{ if(b) b.textContent=o; },1600); } };
 function _revStatusCard(sub){ const cur=(_state.revStatus&&_state.revStatus[sub])||""; return `<div class="rev-sec"><h3>📍 Where I am</h3><div class="sub">Current status in ${esc(subShort(sub))} — update whenever</div><textarea id="rvstat-inp" class="rv-ta" placeholder="e.g. Predicted B, trending up. Strong: calculus. Weak: hypothesis testing.">${esc(cur)}</textarea><div class="rv-saverow"><button class="pl-add" onclick="saveRevStatus('${_jsq(sub)}')">Save</button><span id="rvstat-saved" class="rv-saved"></span></div></div>`; }
@@ -4588,7 +4589,7 @@ window.addPlanTask=function(day){
   revPlan().push({id:"pt"+Date.now()+Math.floor(Math.random()*1e3),day,text:t,sub,done:false,est:(eh>0?Math.round(eh*4)/4:undefined),spent:0});
   _persist(); _flash(); _revFocusId="pt-"+day; renderRevision();
 };
-window.togglePlanTask=function(id){ const x=revPlan().find(p=>p.id===id); if(x){ x.done=!x.done; _persist(); _flash(); renderRevision(); } };
+window.togglePlanTask=function(id){ const x=revPlan().find(p=>p.id===id); if(x){ x.done=!x.done; _logTick("plan:"+id, x.done?(+x.est||1):0, x.text||x.sub||"revision"); _persist(); _flash(); renderRevision(); } };
 window.delPlanTask=function(id){ _state.revPlan=revPlan().filter(p=>p.id!==id); _persist(); _flash(); renderRevision(); };
 window.movePlanTask=function(id,delta){ const x=revPlan().find(p=>p.id===id); if(!x) return; const d=new Date(x.day+"T12:00"); d.setDate(d.getDate()+delta); const nd=dateStr(d); if(nd<dateStr(TODAY)) return; x.day=nd; _persist(); _flash(); renderRevision(); };
 window.planTaskToToday=function(id){ const x=revPlan().find(p=>p.id===id); if(x){ x.day=dateStr(TODAY); _persist(); _flash(); renderRevision(); } };
@@ -4676,10 +4677,14 @@ END
 - est_min = total estimated minutes to do that chapter's questions once. No AI/LLM calls.`;
 function _mp(key){ if(!_state.mathsProg||typeof _state.mathsProg!=="object") _state.mathsProg={}; if(!_state.mathsProg[key]||typeof _state.mathsProg[key]!=="object") _state.mathsProg[key]={}; return _state.mathsProg[key]; }
 function _mpId(key){ return key.replace(/[^a-z0-9]+/gi,"_"); }
-window.toggleMathsDone=function(key){ const m=_mp(key); m.d=!m.d; _persist(); _flash(); renderRevision(); };
+window.toggleMathsDone=function(key){ const m=_mp(key); m.d=!m.d; _logTick("done:"+key, m.d?(+m.e||1):0, (key.split("::").pop()||key)); _persist(); _flash(); renderRevision(); };
 window.setMathsEst=function(key,v){ const m=_mp(key); const n=parseFloat(v); m.e=(isNaN(n)||n<=0)?undefined:Math.round(n*4)/4; _persist(); _flash(); _revFocusId="mest-"+_mpId(key); renderRevision(); };
 window.addMathsSpent=function(key,delta){ const m=_mp(key); m.s=Math.max(0,Math.round(((+m.s||0)+delta)*4)/4); if(delta>0){ if(!Array.isArray(_state.log)) _state.log=[]; _state.log.push({d:dateStr(TODAY),id:"rev:"+key,h:Math.round(delta*4)/4,n:(key.split("::").pop()||key)}); } _persist(); _flash(); renderRevision(); };
 function _loggedOn(ds){ return Math.round((Array.isArray(_state.log)?_state.log:[]).filter(e=>e&&e.d===ds).reduce((a,e)=>a+(+e.h||0),0)*4)/4; }
+/* Date-stamp a tick so "Today" counts it. One entry per id: re-ticking re-dates it, un-ticking (h=0) removes it — so it can't be gamed and stays self-correcting. */
+function _logTick(id,h,n){ if(!Array.isArray(_state.log)) _state.log=[]; _state.log=_state.log.filter(e=>!(e&&e.id===id)); h=Math.round((+h||0)*4)/4; if(h>0) _state.log.push({d:dateStr(TODAY),id,h,n:n||""}); }
+/* fallback hours for a ticked paper/scene when it has no explicit estimate */
+function _tickHrs(k){ k=k||""; if(/pure/i.test(k))return 2; if(/stats/i.test(k))return 1; if(/mt-comp/i.test(k))return 1.5; if(/drama-ocg/i.test(k))return .5; if(/drama-lt/i.test(k))return 1; return 1; }
 let _hideDeferred=false; try{ _hideDeferred=localStorage.getItem("iolo_hidedef")==="1"; }catch(e){}
 window.toggleDefer=function(key){ const m=_mp(key); m.x=!m.x; _persist(); _flash(); renderRevision(); };
 window.toggleHideDeferred=function(){ _hideDeferred=!_hideDeferred; try{ localStorage.setItem("iolo_hidedef",_hideDeferred?"1":"0"); }catch(e){} renderRevision(); };
