@@ -851,6 +851,8 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
 .mtot-sub{font-size:.62rem;color:var(--dim);margin-top:7px;line-height:1.45}
 .mmock-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:2px}
 .mmock-h h3{margin:0}
+.rev-sec.mnote{padding:10px 13px;font-size:.72rem;color:var(--muted);line-height:1.45;border-left:3px solid #4a7abf}
+.rev-sec.mnote b{color:var(--txt)}
 .mmock-d{font-size:.64rem;font-weight:700;color:var(--dim);white-space:nowrap}
 .mgrp{font-size:.6rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#7aa8e0;margin:12px 0 2px;padding-top:8px;border-top:1px dashed var(--line)}
 .mgrp:first-of-type{border-top:0;padding-top:0;margin-top:4px}
@@ -1363,7 +1365,7 @@ const CUSTOM_KEY = "iolo_custom_tasks";
    (guarded — some webviews block it). The durable copy is ~/iolo-plan/state.json
    via the /state endpoint; newest timestamp wins on load. */
 const MASTER="iolo_plan_master";
-const BUILD="2026-12-16b-geog-tasks";   /* bump each deploy; logged to console so we can tell which code a device is running */
+const BUILD="2026-12-17a-maths-accuracy";   /* bump each deploy; logged to console so we can tell which code a device is running */
 function _diag(m){ try{ console.log("[plan]", m); }catch(e){} }  /* console-only now; the on-screen #diag line was removed */
 /* ?fresh — discard THIS device's cached planner copy and reload clean from the cloud
    (use when a device is stuck showing stale data). Only clears our own key. */
@@ -4264,10 +4266,10 @@ function _jsq(s){ return String(s).replace(/\\/g,"\\\\").replace(/'/g,"\\'"); }
    in mathsProg, both keyed by the stable topic name. ════════ */
 const MOCK_SPEC={
   "Mathematics":[
-    {mock:"Pure", title:"Maths Pure mock", date:"2027-01-13", topics:[
+    {mock:"Pure", title:"Maths mock", date:"2027-01-13", topics:[
       {t:"Algebraic expressions (Y1)",g:"Pure · Year 1 (Ch1–14)"},{t:"Quadratics (Y1)",g:"Pure · Year 1 (Ch1–14)"},{t:"Equations & inequalities (Y1)",g:"Pure · Year 1 (Ch1–14)"},{t:"Graphs & transformations (Y1)",g:"Pure · Year 1 (Ch1–14)"},{t:"Straight line graphs (Y1)",g:"Pure · Year 1 (Ch1–14)"},{t:"Circles (Y1)",g:"Pure · Year 1 (Ch1–14)"},{t:"Algebraic methods (Y1)",g:"Pure · Year 1 (Ch1–14)"},{t:"The binomial expansion (Y1)",g:"Pure · Year 1 (Ch1–14)"},{t:"Trigonometric ratios (Y1)",g:"Pure · Year 1 (Ch1–14)"},{t:"Trig identities & equations (Y1)",g:"Pure · Year 1 (Ch1–14)"},{t:"Vectors (Y1)",g:"Pure · Year 1 (Ch1–14)"},{t:"Differentiation (Y1)",g:"Pure · Year 1 (Ch1–14)"},{t:"Integration (Y1)",g:"Pure · Year 1 (Ch1–14)"},{t:"Exponentials & logarithms (Y1)",g:"Pure · Year 1 (Ch1–14)"},
-      {t:"Algebraic methods & partial fractions (Y2)",g:"Pure · Year 2 (Ch1–8)"},{t:"Functions & graphs (Y2)",g:"Pure · Year 2 (Ch1–8)"},{t:"Sequences & series (Y2)",g:"Pure · Year 2 (Ch1–8)"},{t:"Binomial expansion (Y2)",g:"Pure · Year 2 (Ch1–8)"},{t:"Radians (Y2)",g:"Pure · Year 2 (Ch1–8)"},{t:"Trigonometric functions (Y2)",g:"Pure · Year 2 (Ch1–8)"},{t:"Trigonometry & modelling (Y2)",g:"Pure · Year 2 (Ch1–8)"},{t:"Parametric equations (Y2)",g:"Pure · Year 2 (Ch1–8)"}]},
-    {mock:"Stats & Mechanics", title:"Maths Stats & Mechanics mock", date:"2027-01-18", topics:[
+      {t:"Algebraic methods & partial fractions (Y2)",g:"Pure · Year 2 (Ch1–12)"},{t:"Functions & graphs (Y2)",g:"Pure · Year 2 (Ch1–12)"},{t:"Sequences & series (Y2)",g:"Pure · Year 2 (Ch1–12)"},{t:"Binomial expansion (Y2)",g:"Pure · Year 2 (Ch1–12)"},{t:"Radians (Y2)",g:"Pure · Year 2 (Ch1–12)"},{t:"Trigonometric functions (Y2)",g:"Pure · Year 2 (Ch1–12)"},{t:"Trigonometry & modelling (Y2)",g:"Pure · Year 2 (Ch1–12)"},{t:"Parametric equations (Y2)",g:"Pure · Year 2 (Ch1–12)"},{t:"Differentiation (Y2)",g:"Pure · Year 2 (Ch1–12)"},{t:"Numerical methods (Y2)",g:"Pure · Year 2 (Ch1–12)"},{t:"Integration (Y2)",g:"Pure · Year 2 (Ch1–12)"},{t:"3D vectors (Y2)",g:"Pure · Year 2 (Ch1–12)"}]},
+    {mock:"Stats & Mechanics", title:"Maths mock", date:"2027-01-13", topics:[
       {t:"Data collection (Y1)",g:"Statistics · Year 1"},{t:"Measures of location & spread (Y1)",g:"Statistics · Year 1"},{t:"Representations of data (Y1)",g:"Statistics · Year 1"},{t:"Correlation (Y1)",g:"Statistics · Year 1"},{t:"Probability (Y1)",g:"Statistics · Year 1"},{t:"Statistical distributions (Y1)",g:"Statistics · Year 1"},{t:"Hypothesis testing (Y1)",g:"Statistics · Year 1"},
       {t:"Regression & correlation (Y2)",g:"Statistics · Year 2"},{t:"Conditional probability (Y2)",g:"Statistics · Year 2"},{t:"The normal distribution (Y2)",g:"Statistics · Year 2"},
       {t:"Modelling in mechanics (Y1)",g:"Mechanics · Year 1"},{t:"Constant acceleration (Y1)",g:"Mechanics · Year 1"},{t:"Forces & motion (Y1)",g:"Mechanics · Year 1"},{t:"Variable acceleration (Y1)",g:"Mechanics · Year 1"},
@@ -4668,9 +4670,10 @@ function _mathsPanel(){
   const sections=mocks.map(m=>{ const grp=m.mock==="Pure"?"pure":"stats"; const ex=_daysTo(m.date);
     let lastG=null, topicRows="";
     m.topics.forEach(tp=>{ const nm=_topicName(tp), g=(tp&&tp.g)||""; if(g&&g!==lastG){ topicRows+=`<div class="mgrp">${esc(g)}</div>`; lastG=g; } topicRows+=_mathsTaskRow("Mathematics::"+nm,nm,{topic:nm,v:rc["Mathematics::"+nm]||""},""); });
-    return `<div class="rev-sec mmock"><div class="mmock-h"><h3>${m.mock==="Pure"?'📘':'📊'} ${esc(m.mock)} mock</h3><span class="mmock-d">${new Date(m.date+"T12:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})}${ex>=0?` · ${ex}d`:''}</span></div><h4 class="rv-stage">Chapters — do the iolomaths questions · rate confidence · log time</h4>${topicRows}<h4 class="rv-stage">Past papers</h4>${_mathsPaperGroup(grp)}</div>`; }).join("");
+    return `<div class="rev-sec mmock"><div class="mmock-h"><h3>${m.mock==="Pure"?'📘':'📊'} ${esc(m.mock)}</h3><span class="mmock-d">${new Date(m.date+"T12:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})}${ex>=0?` · ${ex}d`:''}</span></div><h4 class="rv-stage">Chapters — do the iolomaths questions · rate confidence · log time</h4>${topicRows}<h4 class="rv-stage">Past papers</h4>${_mathsPaperGroup(grp)}</div>`; }).join("");
+  const mockNote=`<div class="rev-sec mnote">🎯 <b>One Maths mock — ${new Date("2027-01-13T12:00").toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})}</b>. Pure and applied are split below just to organise revision &amp; past papers.</div>`;
   const paste=`<div class="rev-sec"><h3>⬇ Paste from iolomaths</h3><div class="sub">Paste a <b>Copy-summary</b> block (updates hours done + confidence) or a <b>time-estimate</b> block (sets each chapter's "need" hours) — either works, updates instantly.</div><textarea id="mpaste" class="mpaste" placeholder="IOLO MATHS SUMMARY v1  — or —  IOLO MATHS TIME v1&#10;…&#10;END"></textarea><div id="mpaste-msg" class="mpaste-msg">${esc(_mPasteMsg||"")}</div><div class="mpaste-row"><button class="pl-add" onclick="applyMathsPaste()">Update from paste</button><button class="mpaste-clr" onclick="_mPasteMsg='';document.getElementById('mpaste').value='';document.getElementById('mpaste-msg').textContent='';">Clear</button></div></div>`;
-  return `${totstrip}${link}${sections}${paste}`;
+  return `${totstrip}${link}${mockNote}${sections}${paste}`;
 }
 /* ── paste parser: IOLO MATHS SUMMARY v1 / IOLO MATHS TIME v1 → update spent, RAG, est ── */
 let _mPasteMsg="";
