@@ -862,6 +862,13 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
 .mtk-defer.on{opacity:.95;color:#f0c674}
 .mtk.deferred{opacity:.5}
 .mtk.deferred .mtk-t{color:var(--muted)}
+.mtk-note{flex:0 0 auto;cursor:pointer;background:none;border:0;font-size:.8rem;line-height:1;opacity:.3;padding:2px 4px;border-radius:6px}
+.mtk-note:hover{opacity:.75;background:var(--line)}
+.mtk-note.has{opacity:.95}
+.mtk-noteline{margin:5px 0 1px 26px}
+.mtk-note-ta{width:calc(100% - 26px);box-sizing:border-box;font:inherit;font-size:.72rem;color:var(--txt);background:var(--card2,var(--line));border:1px solid var(--bord2);border-radius:7px;padding:5px 7px;resize:vertical;line-height:1.35}
+.mtk-note-ta:focus{outline:none;border-color:#4a7abf}
+.mtk-note-ta::placeholder{color:var(--muted)}
 /* workload dashboard */
 .wl{padding:14px 16px}
 .wl-head{font-size:.8rem;font-weight:800;color:var(--txt-strong);display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
@@ -1368,7 +1375,7 @@ const CUSTOM_KEY = "iolo_custom_tasks";
    (guarded — some webviews block it). The durable copy is ~/iolo-plan/state.json
    via the /state endpoint; newest timestamp wins on load. */
 const MASTER="iolo_plan_master";
-const BUILD="2026-12-17c-tick-logging";   /* bump each deploy; logged to console so we can tell which code a device is running */
+const BUILD="2026-12-17d-notes-nodupe";   /* bump each deploy; logged to console so we can tell which code a device is running */
 function _diag(m){ try{ console.log("[plan]", m); }catch(e){} }  /* console-only now; the on-screen #diag line was removed */
 /* ?fresh — discard THIS device's cached planner copy and reload clean from the cloud
    (use when a device is stuck showing stale data). Only clears our own key. */
@@ -4677,9 +4684,9 @@ END
 - est_min = total estimated minutes to do that chapter's questions once. No AI/LLM calls.`;
 function _mp(key){ if(!_state.mathsProg||typeof _state.mathsProg!=="object") _state.mathsProg={}; if(!_state.mathsProg[key]||typeof _state.mathsProg[key]!=="object") _state.mathsProg[key]={}; return _state.mathsProg[key]; }
 function _mpId(key){ return key.replace(/[^a-z0-9]+/gi,"_"); }
-window.toggleMathsDone=function(key){ const m=_mp(key); m.d=!m.d; _logTick("done:"+key, m.d?(+m.e||1):0, (key.split("::").pop()||key)); _persist(); _flash(); renderRevision(); };
+window.toggleMathsDone=function(key){ const m=_mp(key); m.d=!m.d; _logTick("done:"+key, m.d?Math.max(0,Math.round(((+m.e||1)-(+m.s||0))*4)/4):0, (key.split("::").pop()||key)); _persist(); _flash(); renderRevision(); };
 window.setMathsEst=function(key,v){ const m=_mp(key); const n=parseFloat(v); m.e=(isNaN(n)||n<=0)?undefined:Math.round(n*4)/4; _persist(); _flash(); _revFocusId="mest-"+_mpId(key); renderRevision(); };
-window.addMathsSpent=function(key,delta){ const m=_mp(key); m.s=Math.max(0,Math.round(((+m.s||0)+delta)*4)/4); if(delta>0){ if(!Array.isArray(_state.log)) _state.log=[]; _state.log.push({d:dateStr(TODAY),id:"rev:"+key,h:Math.round(delta*4)/4,n:(key.split("::").pop()||key)}); } _persist(); _flash(); renderRevision(); };
+window.addMathsSpent=function(key,delta){ const m=_mp(key); m.s=Math.max(0,Math.round(((+m.s||0)+delta)*4)/4); if(delta>0){ if(!Array.isArray(_state.log)) _state.log=[]; _state.log.push({d:dateStr(TODAY),id:"rev:"+key,h:Math.round(delta*4)/4,n:(key.split("::").pop()||key)}); } if(m.d) _logTick("done:"+key, Math.max(0,Math.round(((+m.e||1)-(+m.s||0))*4)/4), (key.split("::").pop()||key)); _persist(); _flash(); renderRevision(); };
 function _loggedOn(ds){ return Math.round((Array.isArray(_state.log)?_state.log:[]).filter(e=>e&&e.d===ds).reduce((a,e)=>a+(+e.h||0),0)*4)/4; }
 /* Date-stamp a tick so "Today" counts it. One entry per id: re-ticking re-dates it, un-ticking (h=0) removes it — so it can't be gamed and stays self-correcting. */
 function _logTick(id,h,n){ if(!Array.isArray(_state.log)) _state.log=[]; _state.log=_state.log.filter(e=>!(e&&e.id===id)); h=Math.round((+h||0)*4)/4; if(h>0) _state.log.push({d:dateStr(TODAY),id,h,n:n||""}); }
@@ -4689,6 +4696,9 @@ let _hideDeferred=false; try{ _hideDeferred=localStorage.getItem("iolo_hidedef")
 window.toggleDefer=function(key){ const m=_mp(key); m.x=!m.x; _persist(); _flash(); renderRevision(); };
 window.toggleHideDeferred=function(){ _hideDeferred=!_hideDeferred; try{ localStorage.setItem("iolo_hidedef",_hideDeferred?"1":"0"); }catch(e){} renderRevision(); };
 function _hideDefToggle(){ return `<button class="hd-toggle" onclick="toggleHideDeferred()">${_hideDeferred?'👁 Show set-aside':'🌙 Hide set-aside'}</button>`; }
+let _openNotes=new Set();   /* transient: which task rows have their note box open */
+window.toggleMathsNote=function(key){ const id=_mpId(key); if(_openNotes.has(id)){ _openNotes.delete(id); } else { _openNotes.add(id); _revFocusId="note-"+id; } renderRevision(); };
+window.setMathsNote=function(key,v){ const m=_mp(key); v=(v||"").trim(); if(v) m.note=v; else delete m.note; _persist(); };
 window.delMathsPaper=function(grp,text){ const k="maths-pp-"+grp; _state.revLists[k]=_rlist(k).filter(i=>i.text!==text); if(_state.mathsProg) delete _state.mathsProg["pp::"+text]; _persist(); _flash(); renderRevision(); };
 function _mathsPapers(grp){ return _rlist("maths-pp-"+grp).map(i=>i.text); }
 function _mathsKeys(){ const keys=[]; _mocksFor("Mathematics").forEach(m=>m.topics.forEach(tp=>keys.push("Mathematics::"+_topicName(tp)))); ["pure","stats"].forEach(g=>_mathsPapers(g).forEach(p=>keys.push("pp::"+p))); return keys; }
@@ -4696,7 +4706,7 @@ function _mathsTotals(){ let e=0,s=0,done=0,tot=0,ed=0,nd=0; _mathsKeys().forEac
 function _mathsTaskRow(key,label,rag,del){ const m=_mp(key); if(_hideDeferred&&m.x) return ""; const id=_mpId(key); const spent=+m.s||0;
   const ragHtml=rag?`<span class="rag mrag">${["r","a","g"].map(v=>`<button data-v="${v}" class="${rag.v===v?"on":""}" title="${v==='r'?'Not confident':v==='a'?'Getting there':'Confident'}" onclick="setRevConf('${_jsq(rag.sub||'Mathematics')}','${_jsq(rag.topic)}','${v}')">${v==='r'?'✗':v==='a'?'~':'✓'}</button>`).join("")}</span>`:"";
   const defBtn=`<span class="mtk-defer${m.x?' on':''}" title="${m.x?'Set aside for later — tap to bring back to the mock':'Not for this mock? Tap to set aside (grey out)'}" onclick="toggleDefer('${_jsq(key)}')">☾</span>`;
-  return `<div class="mtk${m.d?' done':''}${m.x?' deferred':''}"><div class="mtk-main"><span class="pt-box" onclick="toggleMathsDone('${_jsq(key)}')">${m.d?'✓':''}</span><span class="mtk-t">${esc(label)}</span>${ragHtml}${defBtn}${del||""}</div><div class="pt-time"><span class="pt-need">need <input class="pt-eh" id="mest-${id}" type="number" min="0" step="0.5" value="${m.e!=null?m.e:''}" placeholder="–" onchange="setMathsEst('${_jsq(key)}',this.value)">h</span><span class="pt-sp">done <b>${_fmtHrs(spent)}</b>${m.e?` / ${_fmtHrs(m.e)}`:''}</span><span class="pt-log"><button onclick="addMathsSpent('${_jsq(key)}',0.5)">+30m</button><button onclick="addMathsSpent('${_jsq(key)}',1)">+1h</button>${spent?`<button class="pt-logm" onclick="addMathsSpent('${_jsq(key)}',-0.5)">−</button>`:''}</span></div></div>`;
+  return `<div class="mtk${m.d?' done':''}${m.x?' deferred':''}"><div class="mtk-main"><span class="pt-box" onclick="toggleMathsDone('${_jsq(key)}')">${m.d?'✓':''}</span><span class="mtk-t">${esc(label)}</span>${ragHtml}${defBtn}${del||""}<button class="mtk-note${m.note?' has':''}" title="${m.note?'Edit note':'Add a note'}" onclick="toggleMathsNote('${_jsq(key)}')">📝</button></div><div class="pt-time"><span class="pt-need">need <input class="pt-eh" id="mest-${id}" type="number" min="0" step="0.5" value="${m.e!=null?m.e:''}" placeholder="–" onchange="setMathsEst('${_jsq(key)}',this.value)">h</span><span class="pt-sp">done <b>${_fmtHrs(spent)}</b>${m.e?` / ${_fmtHrs(m.e)}`:''}</span><span class="pt-log"><button onclick="addMathsSpent('${_jsq(key)}',0.5)">+30m</button><button onclick="addMathsSpent('${_jsq(key)}',1)">+1h</button>${spent?`<button class="pt-logm" onclick="addMathsSpent('${_jsq(key)}',-0.5)">−</button>`:''}</span></div>${(_openNotes.has(id)||m.note)?`<div class="mtk-noteline"><textarea class="mtk-note-ta" id="note-${id}" rows="2" placeholder="notes on this…" onchange="setMathsNote('${_jsq(key)}',this.value)">${esc(m.note||'')}</textarea></div>`:''}</div>`;
 }
 function _mathsPaperGroup(grp){ const papers=_mathsPapers(grp); const key="maths-pp-"+grp;
   const rows=papers.map(p=>_mathsTaskRow("pp::"+p,p,null,`<span class="pt-x" title="Remove paper" onclick="delMathsPaper('${grp}','${_jsq(p)}')">✕</span>`)).join("");
