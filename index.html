@@ -1375,7 +1375,7 @@ const CUSTOM_KEY = "iolo_custom_tasks";
    (guarded — some webviews block it). The durable copy is ~/iolo-plan/state.json
    via the /state endpoint; newest timestamp wins on load. */
 const MASTER="iolo_plan_master";
-const BUILD="2026-12-18a-time-undo";   /* bump each deploy; logged to console so we can tell which code a device is running */
+const BUILD="2026-12-18b-selfheal";   /* bump each deploy; logged to console so we can tell which code a device is running */
 function _diag(m){ try{ console.log("[plan]", m); }catch(e){} }  /* console-only now; the on-screen #diag line was removed */
 /* ?fresh — discard THIS device's cached planner copy and reload clean from the cloud
    (use when a device is stuck showing stale data). Only clears our own key. */
@@ -1512,7 +1512,7 @@ function pendingSyncCount(){ return getEventsRaw().filter(e=>e.pendingSync).leng
 /* async: pull the cloud row; newer timestamp wins; never blocks or throws.
    If the cloud row is empty (first run), import once from the old Mac server. */
 function _serverLoad(){
-  const finish=()=>{ _booted=true; try{ ensureAutoPlan(); }catch(e){} refreshAll(); _hideBoot(); };  /* reveal the planner only AFTER cloud data is reconciled (no blank-default flash) */
+  const finish=()=>{ _booted=true; try{ if(_reconcileToday()) _persist(); }catch(e){} try{ ensureAutoPlan(); }catch(e){} refreshAll(); _hideBoot(); };  /* reveal the planner only AFTER cloud data is reconciled (no blank-default flash); self-heal today's time log first */
   if(!_sb||!_user){ finish(); return; }                    /* signed out / offline: local only */
   _sb.from("plan_state").select("state").eq("user_id",_user.id).maybeSingle()
     .then(async ({data,error})=>{
@@ -4696,6 +4696,22 @@ window.addMathsSpent=function(key,delta){ const m=_mp(key); m.s=Math.max(0,Math.
   if(m.d) _logTick("done:"+key, Math.max(0,Math.round(((+m.e||1)-(+m.s||0))*4)/4), (key.split("::").pop()||key));
   _persist(); _flash(); renderRevision(); };
 function _loggedOn(ds){ return Math.round((Array.isArray(_state.log)?_state.log:[]).filter(e=>e&&e.d===ds).reduce((a,e)=>a+(+e.h||0),0)*4)/4; }
+/* SELF-HEAL on load: for TODAY, collapse any duplicate time-logs per task into a
+   single entry and cap it at the task's recorded spent. This repairs phantom hours
+   left by an older build (where − lowered a task's spent but didn't remove the log
+   entry) and the "one entry per tap" duplicates, so a stale device re-syncing can't
+   keep "Today" inflated — it corrects itself the moment any device loads this code.
+   Returns true if it changed anything. */
+function _reconcileToday(){
+  if(!Array.isArray(_state.log)) return false;
+  const ds=dateStr(TODAY), mp=_state.mathsProg||{}, sums={};
+  _state.log.forEach(e=>{ if(e&&e.d===ds&&typeof e.id==="string"&&e.id.slice(0,4)==="rev:"){ const k=e.id.slice(4); sums[k]=(sums[k]||0)+(+e.h||0); } });
+  const keys=Object.keys(sums); if(!keys.length) return false;
+  const before=JSON.stringify(_state.log);
+  _state.log=_state.log.filter(e=>!(e&&e.d===ds&&typeof e.id==="string"&&e.id.slice(0,4)==="rev:"));
+  keys.forEach(k=>{ const cap=Math.max(0,Math.round((((mp[k]||{}).s)||0)*4)/4); const h=Math.min(Math.round(sums[k]*4)/4, cap); if(h>0) _state.log.push({d:ds,id:"rev:"+k,h,n:k.split("::").pop()||k}); });
+  return JSON.stringify(_state.log)!==before;
+}
 /* Date-stamp a tick so "Today" counts it. One entry per id: re-ticking re-dates it, un-ticking (h=0) removes it — so it can't be gamed and stays self-correcting. */
 function _logTick(id,h,n){ if(!Array.isArray(_state.log)) _state.log=[]; _state.log=_state.log.filter(e=>!(e&&e.id===id)); h=Math.round((+h||0)*4)/4; if(h>0) _state.log.push({d:dateStr(TODAY),id,h,n:n||""}); }
 /* fallback hours for a ticked paper/scene when it has no explicit estimate */
