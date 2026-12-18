@@ -1375,7 +1375,7 @@ const CUSTOM_KEY = "iolo_custom_tasks";
    (guarded — some webviews block it). The durable copy is ~/iolo-plan/state.json
    via the /state endpoint; newest timestamp wins on load. */
 const MASTER="iolo_plan_master";
-const BUILD="2026-12-17d-notes-nodupe";   /* bump each deploy; logged to console so we can tell which code a device is running */
+const BUILD="2026-12-18a-time-undo";   /* bump each deploy; logged to console so we can tell which code a device is running */
 function _diag(m){ try{ console.log("[plan]", m); }catch(e){} }  /* console-only now; the on-screen #diag line was removed */
 /* ?fresh — discard THIS device's cached planner copy and reload clean from the cloud
    (use when a device is stuck showing stale data). Only clears our own key. */
@@ -4686,7 +4686,15 @@ function _mp(key){ if(!_state.mathsProg||typeof _state.mathsProg!=="object") _st
 function _mpId(key){ return key.replace(/[^a-z0-9]+/gi,"_"); }
 window.toggleMathsDone=function(key){ const m=_mp(key); m.d=!m.d; _logTick("done:"+key, m.d?Math.max(0,Math.round(((+m.e||1)-(+m.s||0))*4)/4):0, (key.split("::").pop()||key)); _persist(); _flash(); renderRevision(); };
 window.setMathsEst=function(key,v){ const m=_mp(key); const n=parseFloat(v); m.e=(isNaN(n)||n<=0)?undefined:Math.round(n*4)/4; _persist(); _flash(); _revFocusId="mest-"+_mpId(key); renderRevision(); };
-window.addMathsSpent=function(key,delta){ const m=_mp(key); m.s=Math.max(0,Math.round(((+m.s||0)+delta)*4)/4); if(delta>0){ if(!Array.isArray(_state.log)) _state.log=[]; _state.log.push({d:dateStr(TODAY),id:"rev:"+key,h:Math.round(delta*4)/4,n:(key.split("::").pop()||key)}); } if(m.d) _logTick("done:"+key, Math.max(0,Math.round(((+m.e||1)-(+m.s||0))*4)/4), (key.split("::").pop()||key)); _persist(); _flash(); renderRevision(); };
+window.addMathsSpent=function(key,delta){ const m=_mp(key); m.s=Math.max(0,Math.round(((+m.s||0)+delta)*4)/4);
+  if(!Array.isArray(_state.log)) _state.log=[];
+  /* keep ONE log entry per task per day and adjust it by delta, so − actually removes logged time (collapses any legacy duplicates too) */
+  const ds=dateStr(TODAY), id="rev:"+key; let sum=0;
+  _state.log=_state.log.filter(x=>{ if(x&&x.id===id&&x.d===ds){ sum+=(+x.h||0); return false; } return true; });
+  const h=Math.max(0,Math.round((sum+delta)*4)/4);
+  if(h>0) _state.log.push({d:ds,id,h,n:(key.split("::").pop()||key)});
+  if(m.d) _logTick("done:"+key, Math.max(0,Math.round(((+m.e||1)-(+m.s||0))*4)/4), (key.split("::").pop()||key));
+  _persist(); _flash(); renderRevision(); };
 function _loggedOn(ds){ return Math.round((Array.isArray(_state.log)?_state.log:[]).filter(e=>e&&e.d===ds).reduce((a,e)=>a+(+e.h||0),0)*4)/4; }
 /* Date-stamp a tick so "Today" counts it. One entry per id: re-ticking re-dates it, un-ticking (h=0) removes it — so it can't be gamed and stays self-correcting. */
 function _logTick(id,h,n){ if(!Array.isArray(_state.log)) _state.log=[]; _state.log=_state.log.filter(e=>!(e&&e.id===id)); h=Math.round((+h||0)*4)/4; if(h>0) _state.log.push({d:dateStr(TODAY),id,h,n:n||""}); }
