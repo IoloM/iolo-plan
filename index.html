@@ -872,6 +872,24 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
 .mtk-ago{color:var(--faint);font-size:.6rem;margin-left:5px;font-variant-numeric:tabular-nums}
 .pt-mark{flex:0 0 auto;font-size:.62rem;color:var(--muted);background:var(--card2);border:1px solid var(--bord);border-radius:5px;padding:1px 6px;white-space:nowrap}
 .pt-mark b{font-weight:800}
+/* collapse chevron on dashboard cards */
+.card-cx{background:none;border:0;color:var(--dim);cursor:pointer;font-size:.72rem;line-height:1;padding:2px 5px;border-radius:5px;opacity:.6;transition:all .12s;vertical-align:middle}
+.card-cx:hover{opacity:1;background:var(--card2);color:var(--txt)}
+/* weekly hours mini-chart */
+.wkb{margin:10px 0 2px;padding:10px 0 2px;border-top:1px solid var(--line)}
+.wkb-head{font-size:.64rem;color:var(--muted);margin-bottom:8px}
+.wkb-head b{color:var(--txt-strong);font-size:.74rem}
+.wkb-avg{color:var(--dim)}
+.wkb-row{display:flex;gap:5px;align-items:flex-end;height:58px}
+.wkb-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;height:100%;justify-content:flex-end}
+.wkb-track{width:100%;max-width:26px;flex:1;display:flex;align-items:flex-end;background:var(--line);border-radius:4px;overflow:hidden;min-height:0}
+.wkb-fill{width:100%;background:#4a7abf;border-radius:4px;transition:height .3s}
+.wkb-col.today .wkb-fill{background:#5fae7e}
+.wkb-col.fut{opacity:.5}
+.wkb-h{font-size:.54rem;color:var(--dim);font-variant-numeric:tabular-nums;height:9px;line-height:9px}
+.wkb-col.today .wkb-h{color:#5fae7e;font-weight:700}
+.wkb-d{font-size:.56rem;color:var(--muted);font-weight:700}
+.wkb-col.today .wkb-d{color:var(--txt)}
 /* #1 next-mock card */
 .nmc{border-left:3px solid var(--sc,#4a7abf)}
 .nmc-h{display:flex;align-items:center;gap:10px}
@@ -1442,7 +1460,7 @@ const CUSTOM_KEY = "iolo_custom_tasks";
    (guarded — some webviews block it). The durable copy is ~/iolo-plan/state.json
    via the /state endpoint; newest timestamp wins on load. */
 const MASTER="iolo_plan_master";
-const BUILD="2026-12-24a-rev-dashboard";   /* bump each deploy; logged to console so we can tell which code a device is running */
+const BUILD="2026-12-24b-collapse-weekchart";   /* bump each deploy; logged to console so we can tell which code a device is running */
 function _diag(m){ try{ console.log("[plan]", m); }catch(e){} }  /* console-only now; the on-screen #diag line was removed */
 /* ?fresh — discard THIS device's cached planner copy and reload clean from the cloud
    (use when a device is stuck showing stale data). Only clears our own key. */
@@ -4501,7 +4519,7 @@ function _nextMockCard(){
     body=`<div class="nm-sum"><b style="color:#4a9e6e">${g}</b>/${allTopics.length} topics confident${r?` · <b style="color:#e85c5c">${r}</b> still red`:""}</div><div class="nm-tops">${blocks}</div>`;
   } else { const rd=_readiness(sub); body=`<div class="nm-sum">${rd.has?esc(rd.lbl)+" — open to prep each piece":"Open this subject to prep"}</div>`; }
   const titleSubs=[...new Set(on.map(x=>subShort(x.sub)))].join(" & ");
-  return `<div class="rev-sec nmc" style="--sc:${c}"><div class="nmc-h"><span class="nmc-ic">🎯</span><div class="nmc-ttl"><div class="nmc-t">Next mock: <b>${esc(titleSubs)}</b></div><div class="nmc-s">${dlbl} · <b>${minN} day${minN===1?"":"s"}</b> away</div></div><button class="nmc-go" onclick="setRevSub('${_jsq(sub)}')">Open ↗</button></div>${body}</div>`;
+  return `<div class="rev-sec nmc" style="--sc:${c}"><div class="nmc-h"><span class="nmc-ic">🎯</span><div class="nmc-ttl"><div class="nmc-t">Next mock: <b>${esc(titleSubs)}</b></div><div class="nmc-s">${dlbl} · <b>${minN} day${minN===1?"":"s"}</b> away</div></div><button class="nmc-go" onclick="setRevSub('${_jsq(sub)}')">Open ↗</button>${_cx("nmc")}</div>${_isCol("nmc")?"":body}</div>`;
 }
 /* #2 — Past-paper scores → real(ish) grade + trend. Boundaries are approximate recent-series equivalents as a % of max. */
 const GRADE_BANDS={
@@ -4526,7 +4544,7 @@ function _gradesCard(){
   const grid=info.length?`<div class="gc-grid">${cells}</div>`:`<div class="gc-empty">No paper scores logged yet — add one below and it becomes a grade + trend.</div>`;
   const form=`<div class="gc-form"><select class="gc-sel" id="pl-sub">${opts}</select><input class="gc-lbl" id="pl-lbl" type="text" placeholder="e.g. 2024 Pure 1" onkeydown="if(event.key==='Enter')_addGrade()"><input class="gc-sc" id="pl-score" type="number" min="0" step="0.5" placeholder="score"><input class="gc-sc" id="pl-total" type="number" min="1" step="1" placeholder="max"><button class="pl-add" onclick="_addGrade()">+ Add</button></div>`;
   const log=(_state.papers||[]).length?`<div class="gc-log">${(_state.papers||[]).slice().sort((a,b)=>a.date<b.date?1:-1).slice(0,10).map(p=>{ const pc=p.total>0?Math.round(p.score/p.total*100):0, c=_pcCol(pc), g=_gradeFor(p.sub,pc), sc=subjColor(p.sub)||"#888"; return `<div class="gc-lrow"><span class="gc-ldot" style="background:${sc}"></span><span class="gc-llbl">${esc(subShort(p.sub||"?"))} · ${esc(p.label)}</span><span class="gc-lsc">${p.score}/${p.total}</span><span class="gc-lpc" style="color:${c}">${pc}%</span><span class="gc-lgr">${g}</span><span class="gc-lx" title="Remove" onclick="delPaper('${p.id}')">✕</span></div>`; }).join("")}</div>`:"";
-  return `<div class="rev-sec gc"><div class="gc-head">🎯 Paper scores → grades <span class="gc-sub">latest score → grade (approx boundaries) · trend vs your last</span></div>${grid}${form}${log}</div>`;
+  return `<div class="rev-sec gc"><div class="gc-head">🎯 Paper scores → grades ${_cx("gc")}<span class="gc-sub">latest score → grade (approx boundaries) · trend vs your last</span></div>${_isCol("gc")?"":`${grid}${form}${log}`}</div>`;
 }
 window._addGrade=function(){ const subEl=document.getElementById("pl-sub"); const sub=subEl?subEl.value:_revSub; if(typeof addPaperFor==="function") addPaperFor(sub); };
 /* #3 — Today's activity with one-tap undo — the fix for accidental ticks/time you can't get rid of. */
@@ -4545,7 +4563,7 @@ function _todayCard(){
   if(!items.length) return "";
   const tot=Math.round(items.reduce((a,x)=>a+(+x.e.h||0),0)*4)/4;
   const rows=items.slice().reverse().map(x=>`<div class="td-row"><span class="td-l">${_niceLogLabel(x.e)}</span><button class="td-x" title="Undo this" onclick="_undoToday(${x.i})">✕</button></div>`).join("");
-  return `<div class="rev-sec tdc"><div class="tdc-h">📋 Today's activity <span class="tdc-tot">${_fmtHrs(tot)}</span></div><div class="tdc-sub">tap ✕ to undo anything logged by mistake — it reverses the time/tick too</div><div class="tdc-rows">${rows}</div></div>`;
+  return `<div class="rev-sec tdc"><div class="tdc-h">📋 Today's activity ${_cx("tdc")}<span class="tdc-tot">${_fmtHrs(tot)}</span></div>${_isCol("tdc")?"":`<div class="tdc-sub">tap ✕ to undo anything logged by mistake — it reverses the time/tick too</div><div class="tdc-rows">${rows}</div>`}</div>`;
 }
 window._undoToday=function(idx){ if(!Array.isArray(_state.log)) return; const e=_state.log[idx]; if(!e) return; const id=String(e.id||"");
   if(id.indexOf("rev:")===0){ const k=id.slice(4), m=_mp(k); m.s=Math.max(0,Math.round(((+m.s||0)-(+e.h||0))*4)/4); }
@@ -4564,12 +4582,29 @@ function _weakSpots(){
   const rows=top.map(x=>{ const c=subjColor(x.sub)||"#888", h=`'${_jsq(x.sub)}','${_jsq(x.t)}'`;
     return `<div class="ws-row"><span class="ws-dot ${x.v}"></span><span class="ws-sub" style="color:${c}">${esc(subShort(x.sub))}</span><span class="ws-t">${esc(x.t)}</span><span class="ws-d">${x.n<9999?x.n+"d":""}</span><span class="rag ws-rag"><button class="${x.v==='r'?'on':''}" data-v="r" title="Not confident" onclick="setRevConf(${h},'r')">✗</button><button class="${x.v==='a'?'on':''}" data-v="a" title="Getting there" onclick="setRevConf(${h},'a')">~</button><button class="${x.v==='g'?'on':''}" data-v="g" title="Confident" onclick="setRevConf(${h},'g')">✓</button></span></div>`; }).join("");
   const r=out.filter(x=>x.v==="r").length, a=out.filter(x=>x.v==="a").length;
-  return `<div class="rev-sec wsc"><div class="wsc-h">⚠️ Weak spots <span class="wsc-sub"><b style="color:#e85c5c">${r}</b> red · <b style="color:#d4aa30">${a}</b> amber · soonest mock first</span></div>${rows}${out.length>top.length?`<div class="wsc-more">+${out.length-top.length} more across your subjects</div>`:""}</div>`;
+  return `<div class="rev-sec wsc"><div class="wsc-h">⚠️ Weak spots ${_cx("wsc")}<span class="wsc-sub"><b style="color:#e85c5c">${r}</b> red · <b style="color:#d4aa30">${a}</b> amber · soonest mock first</span></div>${_isCol("wsc")?"":`${rows}${out.length>top.length?`<div class="wsc-more">+${out.length-top.length} more across your subjects</div>`:""}`}</div>`;
 }
 /* #5 — "last revised N days ago" per task, from the activity log (used inside _mathsTaskRow). */
 let _lrMap={};
 function _buildLastRevMap(){ const m={}; (Array.isArray(_state.log)?_state.log:[]).forEach(e=>{ if(!e||!e.d) return; const id=String(e.id||""); let k=null; if(id.indexOf("rev:")===0) k=id.slice(4); else if(id.indexOf("done:")===0) k=id.slice(5); else if(id.indexOf("rag:")===0) k=id.slice(4); if(k&&(!m[k]||e.d>m[k])) m[k]=e.d; }); _lrMap=m; }
 function _agoLbl(ds){ const n=-_daysTo(ds); if(n<=0) return "today"; if(n===1) return "yesterday"; return n+"d ago"; }
+/* ── collapsible dashboard cards: each card remembers if it's folded (localStorage) ── */
+let _revCollapsed=(function(){ try{ return new Set((localStorage.getItem("iolo_revcollapse")||"").split(",").filter(Boolean)); }catch(e){ return new Set(); } })();
+function _isCol(id){ return _revCollapsed.has(id); }
+window._toggleCard=function(id){ if(_revCollapsed.has(id)) _revCollapsed.delete(id); else _revCollapsed.add(id); try{ localStorage.setItem("iolo_revcollapse",[..._revCollapsed].join(",")); }catch(e){} renderRevision(); };
+/* chevron button for a card header; stopPropagation so it doesn't trigger the header's own click */
+function _cx(id){ return `<button class="card-cx" title="${_isCol(id)?'Expand':'Collapse'}" onclick="event.stopPropagation();_toggleCard('${id}')">${_isCol(id)?'▸':'▾'}</button>`; }
+/* ── 7-day hours mini-chart (Mon→Sun of the current week), from the activity log ── */
+function _weekBars(){
+  if(!Array.isArray(_state.log)) return "";
+  const monday=_weekStartStr(dateStr(TODAY)), today=dateStr(TODAY), names=["M","T","W","T","F","S","S"];
+  const days=[]; for(let i=0;i<7;i++){ const ds=dateStr(addDays(new Date(monday+"T12:00"),i)); days.push({ds,h:_loggedOn(ds)}); }
+  const tot=Math.round(days.reduce((a,d)=>a+d.h,0)*4)/4; if(tot<=0) return "";
+  const max=Math.max.apply(null,days.map(d=>d.h).concat([1]));
+  const bars=days.map((d,i)=>{ const pct=d.h>0?Math.max(6,Math.round(d.h/max*100)):0, isT=d.ds===today, fut=d.ds>today;
+    return `<div class="wkb-col${isT?' today':''}${fut?' fut':''}" title="${names[i]} ${d.ds}: ${_fmtHrs(d.h)}"><div class="wkb-track"><div class="wkb-fill" style="height:${pct}%"></div></div><div class="wkb-h">${d.h?_fmtHrs(d.h).replace('h',''):(fut?'':'·')}</div><div class="wkb-d">${names[i]}</div></div>`; }).join("");
+  return `<div class="wkb"><div class="wkb-head">📊 This week <b>${_fmtHrs(tot)}</b> <span class="wkb-avg">· ${_fmtHrs(Math.round(tot/7*4)/4)}/day avg</span></div><div class="wkb-row">${bars}</div></div>`;
+}
 window.addPaperFor=function(sub){ const lblEl=document.getElementById("pl-lbl"),scEl=document.getElementById("pl-score"),totEl=document.getElementById("pl-total"); const lbl=(lblEl?lblEl.value:"").trim(),sc=parseFloat(scEl&&scEl.value),tot=parseFloat(totEl&&totEl.value); if(!lbl||isNaN(sc)||isNaN(tot)||tot<=0){ if(lblEl&&!lbl) lblEl.focus(); return; } if(!Array.isArray(_state.papers)) _state.papers=[]; _state.papers.push({id:"pp"+Date.now(),sub,label:lbl,score:sc,total:tot,date:dateStr(TODAY)}); _persist(); _flash(); renderRevision(); };
 function _rlist(k){ if(!_state.revLists||typeof _state.revLists!=="object") _state.revLists={}; if(!Array.isArray(_state.revLists[k])) _state.revLists[k]=[]; return _state.revLists[k]; }
 window.addRevListItem=function(k){ const el=document.getElementById("rli-"+k); if(!el) return; const t=(el.value||"").trim(); if(!t) return; _rlist(k).push({id:"li"+Date.now(),text:t,done:false}); _persist(); _flash(); _revFocusId="rli-"+k; renderRevision(); };
@@ -4656,6 +4691,7 @@ function _revWorkload(){
     </div>
     <div class="wl-prog"><span class="pl-bar wl-pbar"><i style="width:${pct}%"></i></span><span class="wl-pct">${pct}% of ${_fmtHrs(need)}</span></div>
     ${todayLine}
+    ${_weekBars()}
     ${verdict}
     <div class="wl-srows">${subRows}</div>
     ${noteE}
