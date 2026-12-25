@@ -876,7 +876,6 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
 .card-cx{background:none;border:0;color:var(--dim);cursor:pointer;font-size:.72rem;line-height:1;padding:2px 5px;border-radius:5px;opacity:.6;transition:all .12s;vertical-align:middle}
 .card-cx:hover{opacity:1;background:var(--card2);color:var(--txt)}
 /* weekly hours mini-chart */
-.wkb{margin:10px 0 2px;padding:10px 0 2px;border-top:1px solid var(--line)}
 .wkb-head{font-size:.64rem;color:var(--muted);margin-bottom:8px}
 .wkb-head b{color:var(--txt-strong);font-size:.74rem}
 .wkb-avg{color:var(--dim)}
@@ -998,6 +997,8 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
 .hd-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:.64rem;color:var(--dim);line-height:1.35}
 .hd-toggle{flex:0 0 auto;cursor:pointer;background:var(--bg);border:1px solid var(--line);border-radius:999px;color:var(--muted);font:inherit;font-size:.62rem;font-weight:700;padding:4px 10px;white-space:nowrap}
 .hd-toggle:hover{border-color:#7aa8e0;color:var(--txt)}
+.hd-toggle.on{background:#2d4a73;border-color:#4a7abf;color:#fff}
+.rev-ctrls{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 10px}
 .mpaste{width:100%;box-sizing:border-box;min-height:92px;resize:vertical;background:var(--bg);border:1px solid var(--line);border-radius:10px;color:var(--txt);font:inherit;font-size:.72rem;line-height:1.4;padding:9px 11px;font-family:ui-monospace,Menlo,monospace}
 .mpaste:focus{outline:none;border-color:rgba(74,122,191,.5)}
 .mpaste-msg{font-size:.66rem;color:#8fcfa8;margin-top:6px;min-height:1em;line-height:1.4}
@@ -1460,7 +1461,7 @@ const CUSTOM_KEY = "iolo_custom_tasks";
    (guarded — some webviews block it). The durable copy is ~/iolo-plan/state.json
    via the /state endpoint; newest timestamp wins on load. */
 const MASTER="iolo_plan_master";
-const BUILD="2026-12-24b-collapse-weekchart";   /* bump each deploy; logged to console so we can tell which code a device is running */
+const BUILD="2026-12-25a-focus-fixes";   /* bump each deploy; logged to console so we can tell which code a device is running */
 function _diag(m){ try{ console.log("[plan]", m); }catch(e){} }  /* console-only now; the on-screen #diag line was removed */
 /* ?fresh — discard THIS device's cached planner copy and reload clean from the cloud
    (use when a device is stuck showing stale data). Only clears our own key. */
@@ -4565,7 +4566,9 @@ function _todayCard(){
   const rows=items.slice().reverse().map(x=>`<div class="td-row"><span class="td-l">${_niceLogLabel(x.e)}</span><button class="td-x" title="Undo this" onclick="_undoToday(${x.i})">✕</button></div>`).join("");
   return `<div class="rev-sec tdc"><div class="tdc-h">📋 Today's activity ${_cx("tdc")}<span class="tdc-tot">${_fmtHrs(tot)}</span></div>${_isCol("tdc")?"":`<div class="tdc-sub">tap ✕ to undo anything logged by mistake — it reverses the time/tick too</div><div class="tdc-rows">${rows}</div>`}</div>`;
 }
-window._undoToday=function(idx){ if(!Array.isArray(_state.log)) return; const e=_state.log[idx]; if(!e) return; const id=String(e.id||"");
+window._undoToday=function(idx){ if(!Array.isArray(_state.log)) return; const e=_state.log[idx]; if(!e) return;
+  if(e.d!==dateStr(TODAY)){ renderRevision(); return; }   /* stale index (log changed since render) — re-render, don't remove the wrong entry */
+  const id=String(e.id||"");
   if(id.indexOf("rev:")===0){ const k=id.slice(4), m=_mp(k); m.s=Math.max(0,Math.round(((+m.s||0)-(+e.h||0))*4)/4); }
   else if(id.indexOf("done:")===0){ const k=id.slice(5); _mp(k).d=false; }
   else if(id.indexOf("rag:")===0){ const k=id.slice(4); if(_state.revConf) _state.revConf[k]=""; }
@@ -4603,7 +4606,7 @@ function _weekBars(){
   const max=Math.max.apply(null,days.map(d=>d.h).concat([1]));
   const bars=days.map((d,i)=>{ const pct=d.h>0?Math.max(6,Math.round(d.h/max*100)):0, isT=d.ds===today, fut=d.ds>today;
     return `<div class="wkb-col${isT?' today':''}${fut?' fut':''}" title="${names[i]} ${d.ds}: ${_fmtHrs(d.h)}"><div class="wkb-track"><div class="wkb-fill" style="height:${pct}%"></div></div><div class="wkb-h">${d.h?_fmtHrs(d.h).replace('h',''):(fut?'':'·')}</div><div class="wkb-d">${names[i]}</div></div>`; }).join("");
-  return `<div class="wkb"><div class="wkb-head">📊 This week <b>${_fmtHrs(tot)}</b> <span class="wkb-avg">· ${_fmtHrs(Math.round(tot/7*4)/4)}/day avg</span></div><div class="wkb-row">${bars}</div></div>`;
+  return `<div class="rev-sec wkb"><div class="wkb-head">📊 This week <b>${_fmtHrs(tot)}</b> <span class="wkb-avg">· ${_fmtHrs(Math.round(tot/7*4)/4)}/day avg</span></div><div class="wkb-row">${bars}</div></div>`;
 }
 window.addPaperFor=function(sub){ const lblEl=document.getElementById("pl-lbl"),scEl=document.getElementById("pl-score"),totEl=document.getElementById("pl-total"); const lbl=(lblEl?lblEl.value:"").trim(),sc=parseFloat(scEl&&scEl.value),tot=parseFloat(totEl&&totEl.value); if(!lbl||isNaN(sc)||isNaN(tot)||tot<=0){ if(lblEl&&!lbl) lblEl.focus(); return; } if(!Array.isArray(_state.papers)) _state.papers=[]; _state.papers.push({id:"pp"+Date.now(),sub,label:lbl,score:sc,total:tot,date:dateStr(TODAY)}); _persist(); _flash(); renderRevision(); };
 function _rlist(k){ if(!_state.revLists||typeof _state.revLists!=="object") _state.revLists={}; if(!Array.isArray(_state.revLists[k])) _state.revLists[k]=[]; return _state.revLists[k]; }
@@ -4691,7 +4694,6 @@ function _revWorkload(){
     </div>
     <div class="wl-prog"><span class="pl-bar wl-pbar"><i style="width:${pct}%"></i></span><span class="wl-pct">${pct}% of ${_fmtHrs(need)}</span></div>
     ${todayLine}
-    ${_weekBars()}
     ${verdict}
     <div class="wl-srows">${subRows}</div>
     ${noteE}
@@ -4714,7 +4716,7 @@ function _ltBlock(){ const sc=_sumKeys(LT_SCENES.map(s=>"Drama::LT — "+s)); co
    +`<div class="mgrp">Intro</div>${_mathsTaskRow("Drama::LT — Intro","Intro",null,"")}`
    +`<div class="mgrp">Practice questions · 3h each &nbsp;<span class="mgrp-h">${_fmtHrs(q.sa)} / ${_fmtHrs(q.ea)}${q.ed?` · ${_fmtHrs(q.ed)} set aside`:''}</span></div>${_timedList("drama-lt-questions","Drama::","Add a practice question")}`
    +`</div>`; }
-function _dramaPanel(){ return `<div class="rev-sec hd-bar"><span>Tap 🌙 on any task to set it aside for the mock (it greys out).</span>${_hideDefToggle()}</div>${_ocgBlock()}${_heddaBlock()}${_ltBlock()}`; }
+function _dramaPanel(){ return `${_ocgBlock()}${_heddaBlock()}${_ltBlock()}`; }
 function _mtC3Keys(){ return _rlist("mt-comp3-papers").map(i=>"MT::C3 "+i.text); }
 function _mtC4Keys(){ return _rlist("mt-comp4-papers").map(i=>"MT::C4 "+i.text); }
 function _mtPanel(){
@@ -4909,9 +4911,14 @@ function _logTick(id,h,n){ if(!Array.isArray(_state.log)) _state.log=[]; _state.
 /* fallback hours for a ticked paper/scene when it has no explicit estimate */
 function _tickHrs(k){ k=k||""; if(/pure/i.test(k))return 2; if(/stats/i.test(k))return 1; if(/mt-comp/i.test(k))return 1.5; if(/drama-ocg/i.test(k))return .5; if(/drama-lt/i.test(k))return 1; return 1; }
 let _hideDeferred=false; try{ _hideDeferred=localStorage.getItem("iolo_hidedef")==="1"; }catch(e){}
+let _focusWeak=false; try{ _focusWeak=localStorage.getItem("iolo_focusweak")==="1"; }catch(e){}
 window.toggleDefer=function(key){ const m=_mp(key); m.x=!m.x; _persist(); _flash(); renderRevision(); };
 window.toggleHideDeferred=function(){ _hideDeferred=!_hideDeferred; try{ localStorage.setItem("iolo_hidedef",_hideDeferred?"1":"0"); }catch(e){} renderRevision(); };
-function _hideDefToggle(){ return `<button class="hd-toggle" onclick="toggleHideDeferred()">${_hideDeferred?'👁 Show set-aside':'🌙 Hide set-aside'}</button>`; }
+window.toggleFocusWeak=function(){ _focusWeak=!_focusWeak; try{ localStorage.setItem("iolo_focusweak",_focusWeak?"1":"0"); }catch(e){} renderRevision(); };
+function _hideDefToggle(){ return `<button class="hd-toggle${_hideDeferred?' on':''}" onclick="toggleHideDeferred()">${_hideDeferred?'👁 Show set-aside':'🌙 Hide set-aside'}</button>`; }
+function _focusToggle(){ return `<button class="hd-toggle${_focusWeak?' on':''}" onclick="toggleFocusWeak()">${_focusWeak?'✓ Showing what\'s left':'🎯 Show only what\'s left'}</button>`; }
+/* controls bar shown under the subject tabs (not on the Plan tab) */
+function _revCtrls(sub){ if(sub==="__plan") return ""; return `<div class="rev-ctrls">${_focusToggle()}${_hideDefToggle()}</div>`; }
 let _openNotes=new Set();   /* transient: which task rows have their note box open */
 window.toggleMathsNote=function(key){ const id=_mpId(key); if(_openNotes.has(id)){ _openNotes.delete(id); } else { _openNotes.add(id); _revFocusId="note-"+id; } renderRevision(); };
 window.setMathsNote=function(key,v){ const m=_mp(key); v=(v||"").trim(); if(v) m.note=v; else delete m.note; _persist(); };
@@ -4919,7 +4926,7 @@ window.delMathsPaper=function(grp,text){ const k="maths-pp-"+grp; _state.revList
 function _mathsPapers(grp){ return _rlist("maths-pp-"+grp).map(i=>i.text); }
 function _mathsKeys(){ const keys=[]; _mocksFor("Mathematics").forEach(m=>m.topics.forEach(tp=>keys.push("Mathematics::"+_topicName(tp)))); ["pure","stats"].forEach(g=>_mathsPapers(g).forEach(p=>keys.push("pp::"+p))); return keys; }
 function _mathsTotals(){ let e=0,s=0,done=0,tot=0,ed=0,nd=0; _mathsKeys().forEach(k=>{ const m=_mp(k); if(m.x){ ed+=(+m.e||0); nd++; return; } e+=(+m.e||0); s+=(+m.s||0); tot++; if(m.d) done++; }); return {e,s,done,tot,ed,nDef:nd}; }
-function _mathsTaskRow(key,label,rag,del){ const m=_mp(key); if(_hideDeferred&&m.x) return ""; const id=_mpId(key); const spent=+m.s||0;
+function _mathsTaskRow(key,label,rag,del){ const m=_mp(key); if(_hideDeferred&&m.x) return ""; if(_focusWeak&&(m.d||(rag&&rag.v==="g"))) return ""; const id=_mpId(key); const spent=+m.s||0;
   const _ago=_lrMap[key]; const agoHtml=_ago?`<span class="mtk-ago">· ${_agoLbl(_ago)}</span>`:"";
   const _gsub=key.indexOf("MT::")===0?"Music Technology":key.indexOf("pp::")===0?"Mathematics":null;
   const _mpc=_markPct(m.mark); const markHtml=(m.mark!=null&&m.mark!=="")?`<span class="pt-mark" title="Your paper mark">${esc(String(m.mark))}${(_gsub&&_mpc!=null)?` <b style="color:${_pcCol(_mpc)}">${_gradeFor(_gsub,_mpc)}</b>`:""}</span>`:"";
@@ -4934,7 +4941,7 @@ function _mathsPaperGroup(grp){ const papers=_mathsPapers(grp); const key="maths
 function _mathsPanel(){
   const rc=_state.revConf||{}; const mocks=_mocksFor("Mathematics"); const t=_mathsTotals();
   const link=`<div class="rev-sec"><h3>∑ Revise on iolomaths.co.uk</h3><a class="rtool" href="https://iolomaths.co.uk" target="_blank" rel="noopener"><span class="ic" style="background:#1e2a44;color:#7aa8e0">∑</span><span><div class="tt">Open iolomaths.co.uk ↗</div><div class="ds">Do the questions for each topic, then past papers</div></span><span class="go">↗</span></a></div>`;
-  const totstrip=`<div class="rev-sec mtot"><div class="mtot-h"><span>⏱ Maths time</span>${_hideDefToggle()}</div><div class="mtot-row"><span><b>${_fmtHrs(t.s)}</b> done</span><span class="pl-sep">of</span><span><b>${_fmtHrs(t.e)}</b> needed</span><span class="pl-bar mtot-bar"><i style="width:${t.e?Math.min(100,Math.round(t.s/t.e*100)):0}%"></i></span></div><div class="mtot-sub">${t.done}/${t.tot} tasks done${t.nDef?` · ${t.nDef} set aside (${_fmtHrs(t.ed)})`:''} · paste an iolomaths summary below and your hours & confidence update automatically</div></div>`;
+  const totstrip=`<div class="rev-sec mtot"><div class="mtot-h"><span>⏱ Maths time</span></div><div class="mtot-row"><span><b>${_fmtHrs(t.s)}</b> done</span><span class="pl-sep">of</span><span><b>${_fmtHrs(t.e)}</b> needed</span><span class="pl-bar mtot-bar"><i style="width:${t.e?Math.min(100,Math.round(t.s/t.e*100)):0}%"></i></span></div><div class="mtot-sub">${t.done}/${t.tot} tasks done${t.nDef?` · ${t.nDef} set aside (${_fmtHrs(t.ed)})`:''} · paste an iolomaths summary below and your hours & confidence update automatically</div></div>`;
   const MICON={Pure:'📘',Stats:'📊',Mechanics:'⚙️'};
   const sections=mocks.map(m=>{ const grp=m.pp||""; const ex=_daysTo(m.date);
     let lastG=null, topicRows="";
@@ -5078,8 +5085,8 @@ function renderRevision(){
   }
   const _sy=window.scrollY;
   const _safe=fn=>{ try{ return fn()||""; }catch(e){ return ""; } };
-  const nmCard=_safe(_nextMockCard), wkSpots=_safe(_weakSpots), grCard=_safe(_gradesCard), tdCard=_safe(_todayCard);
-  host.innerHTML=`<div class="rev-wrap">${banner}${cd}${nmCard}${_revTally()}${wkSpots}${_revWorkload()}${grCard}${tdCard}${tabs}${panel}</div>`;
+  const nmCard=_safe(_nextMockCard), wkSpots=_safe(_weakSpots), grCard=_safe(_gradesCard), tdCard=_safe(_todayCard), wkChart=_safe(_weekBars);
+  host.innerHTML=`<div class="rev-wrap">${banner}${cd}${nmCard}${_revTally()}${wkSpots}${_revWorkload()}${wkChart}${grCard}${tdCard}${tabs}${_revCtrls(sub)}${panel}</div>`;
   try{ window.scrollTo(0,_sy); }catch(e){}
   if(_revFocusId){ const _fe=document.getElementById(_revFocusId); _revFocusId=null; if(_fe){ try{ _fe.focus(); if(_fe.setSelectionRange&&typeof _fe.value==="string") _fe.setSelectionRange(_fe.value.length,_fe.value.length); }catch(e){} } }
 }
