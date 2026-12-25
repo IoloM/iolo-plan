@@ -999,6 +999,41 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
 .hd-toggle:hover{border-color:#7aa8e0;color:var(--txt)}
 .hd-toggle.on{background:#2d4a73;border-color:#4a7abf;color:#fff}
 .rev-ctrls{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 10px}
+/* printable revision summary */
+.rtly-hright{display:flex;align-items:center;gap:10px;flex:none}
+.rps-btn{cursor:pointer;background:var(--bg);border:1px solid var(--line);border-radius:999px;color:var(--muted);font:inherit;font-size:.62rem;font-weight:700;padding:4px 10px;white-space:nowrap}
+.rps-btn:hover{border-color:#7aa8e0;color:var(--txt)}
+#rev-print-host[hidden]{display:none}
+.rpv-back{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9998}
+.rpv-card{position:fixed;left:50%;top:4%;transform:translateX(-50%);width:min(760px,94vw);max-height:92vh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;z-index:9999;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.rpv-bar{position:sticky;top:0;display:flex;gap:8px;justify-content:flex-end;padding:11px 14px;background:var(--card);border-bottom:1px solid var(--line);z-index:1}
+.rpv-print,.rpv-x{cursor:pointer;font:inherit;font-size:.72rem;font-weight:700;border-radius:8px;padding:7px 12px;border:1px solid var(--line);background:var(--bg);color:var(--txt)}
+.rpv-print{background:#2d4a73;border-color:#4a7abf;color:#fff}
+.rps-doc{padding:20px 24px 26px}
+.rps-top{border-bottom:2px solid var(--line);padding-bottom:12px;margin-bottom:14px}
+.rps-top h1{font-size:1.25rem;margin:0 0 4px;color:var(--txt-strong)}
+.rps-date{font-size:.72rem;color:var(--muted)}
+.rps-ov{font-size:.78rem;color:var(--txt);margin-top:8px}
+.rps-sub{padding:11px 0;border-bottom:1px solid var(--line)}
+.rps-sh{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.rps-nm{font-size:.92rem;font-weight:800}
+.rps-mk{font-size:.66rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.rps-row{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:.7rem;color:var(--muted);margin:5px 0 4px}
+.rps-row b{color:var(--txt);font-weight:700}
+.rps-weak{margin:2px 0 0;padding-left:18px;font-size:.7rem;color:var(--txt);columns:2;column-gap:22px}
+.rps-weak li{margin:1px 0}
+.rps-weak .rps-r{color:#e85c5c}.rps-weak .rps-a{color:#c99a1f}.rps-weak .rps-ok{color:var(--dim);list-style:none;margin-left:-14px}
+.rps-foot{font-size:.6rem;color:var(--dim);margin-top:14px;text-align:center}
+@media print{
+  body.rps-printing>*:not(#rev-print-host){display:none!important}
+  #rev-print-host .rpv-back,#rev-print-host .rpv-bar{display:none!important}
+  #rev-print-host{position:static!important}
+  .rpv-card{position:static!important;transform:none!important;width:auto!important;max-height:none!important;overflow:visible!important;box-shadow:none!important;border:0!important;background:#fff!important;border-radius:0!important}
+  .rps-doc,.rps-doc *{color:#000!important}
+  .rps-nm{color:#000!important}
+  .rps-weak .rps-r{color:#b32020!important}.rps-weak .rps-a{color:#8a6a00!important}
+  .rps-top{border-bottom:2px solid #000!important}.rps-sub{border-bottom:1px solid #ccc!important}
+}
 .mpaste{width:100%;box-sizing:border-box;min-height:92px;resize:vertical;background:var(--bg);border:1px solid var(--line);border-radius:10px;color:var(--txt);font:inherit;font-size:.72rem;line-height:1.4;padding:9px 11px;font-family:ui-monospace,Menlo,monospace}
 .mpaste:focus{outline:none;border-color:rgba(74,122,191,.5)}
 .mpaste-msg{font-size:.66rem;color:#8fcfa8;margin-top:6px;min-height:1em;line-height:1.4}
@@ -1461,7 +1496,7 @@ const CUSTOM_KEY = "iolo_custom_tasks";
    (guarded — some webviews block it). The durable copy is ~/iolo-plan/state.json
    via the /state endpoint; newest timestamp wins on load. */
 const MASTER="iolo_plan_master";
-const BUILD="2026-12-25b-refresh-due";   /* bump each deploy; logged to console so we can tell which code a device is running */
+const BUILD="2026-12-25c-print-summary";   /* bump each deploy; logged to console so we can tell which code a device is running */
 function _diag(m){ try{ console.log("[plan]", m); }catch(e){} }  /* console-only now; the on-screen #diag line was removed */
 /* ?fresh — discard THIS device's cached planner copy and reload clean from the cloud
    (use when a device is stuck showing stale data). Only clears our own key. */
@@ -4498,7 +4533,7 @@ function _readiness(sub){ if(sub==="Drama"){ const keys=_dramaMockKeys(); let d=
 /* auto-pull the real tasks already in the planner (Satchel-synced) for this subject — upcoming, not done */
 function _revTasks(sub){ const d=gd(); const today=dateStr(TODAY); return [...TASKS,...getCustomTasks()].filter(t=>(t.sub||"")===sub && d[t.id]!==true && t.cat!=="reminder" && t.due && t.due>=today).map(t=>({t,due:t.due})).sort((a,b)=>a.due<b.due?-1:1); }
 function _revTasksBlock(sub){ const ts=_revTasks(sub); if(!ts.length) return ""; const rows=ts.slice(0,6).map(x=>{ const dd=new Date(x.due+"T12:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"}); const soon=_daysTo(x.due)<=7; return `<div class="rvtk-row"><span class="rvtk-dot" style="background:${subjColor(sub)||"#888"}"></span><span class="rvtk-t">${esc(x.t.title)}</span><span class="rvtk-d${soon?" soon":""}">${dd}</span></div>`; }).join(""); return `<div class="rev-sec"><h3>📌 Coming up — ${esc(subShort(sub))}</h3><div class="sub">Already in your planner (log time on these in 📅 Plan)</div>${rows}${ts.length>6?`<div class="ck-cnt">+${ts.length-6} more in Plan</div>`:""}</div>`; }
-function _revTally(){ const rows=REV_SUBJECTS.map(s=>({s,ex:_examFor(s),rd:_readiness(s)})); const bars=rows.map(r=>`<div class="rtly-row rtly-click" onclick="setRevSub('${_jsq(r.s)}')"><span class="rtly-nm" style="color:${subjColor(r.s)||"#999"}">${esc(subShort(r.s))}</span>${r.rd.has?`<span class="pl-bar rtly-bar"><i style="width:${r.rd.pct}%;background:${subjColor(r.s)||"#888"}"></i></span><span class="rtly-v">${r.rd.lbl}</span>`:`<span class="rtly-bar rtly-empty"></span><span class="rtly-v rtly-dash">not started</span>`}<span class="rtly-wk">${r.ex?r.ex.n+"d":""}</span></div>`).join(""); const ov=_overallReady(); return `<div class="rev-sec rtly"><div class="rtly-head">How ready you are${ov!=null?`<span class="rtly-overall">Overall <b>${ov}%</b></span>`:''}</div><div class="rtly-subh">Fills in automatically from your topic ratings &amp; checklists below — no typing needed</div>${bars}</div>`; }
+function _revTally(){ const rows=REV_SUBJECTS.map(s=>({s,ex:_examFor(s),rd:_readiness(s)})); const bars=rows.map(r=>`<div class="rtly-row rtly-click" onclick="setRevSub('${_jsq(r.s)}')"><span class="rtly-nm" style="color:${subjColor(r.s)||"#999"}">${esc(subShort(r.s))}</span>${r.rd.has?`<span class="pl-bar rtly-bar"><i style="width:${r.rd.pct}%;background:${subjColor(r.s)||"#888"}"></i></span><span class="rtly-v">${r.rd.lbl}</span>`:`<span class="rtly-bar rtly-empty"></span><span class="rtly-v rtly-dash">not started</span>`}<span class="rtly-wk">${r.ex?r.ex.n+"d":""}</span></div>`).join(""); const ov=_overallReady(); return `<div class="rev-sec rtly"><div class="rtly-head"><span>How ready you are</span><span class="rtly-hright">${ov!=null?`<span class="rtly-overall">Overall <b>${ov}%</b></span>`:''}<button class="rps-btn" onclick="openRevSummary()" title="One-page printable summary you can save as PDF">📄 Summary</button></span></div><div class="rtly-subh">Fills in automatically from your topic ratings &amp; checklists below — no typing needed</div>${bars}</div>`; }
 window.delRevLog=function(id){ _state.revLog=(_state.revLog||[]).filter(x=>x.id!==id); _persist(); _flash(); renderRevision(); };
 /* ═══════════ REVISION DASHBOARD ADD-ONS (next-mock card, grades+trend, today/undo, weak spots, last-revised) ═══════════ */
 /* #1 — Next mock up close: its exact spec topics, each tappable R/A/G, so revision maps onto what's actually on the paper. */
@@ -4783,6 +4818,40 @@ window.togglePlanHideDone=function(){ _planHideDone=!_planHideDone; try{ localSt
 window.moveAllOverdue=function(){ const t=dateStr(TODAY); revPlan().forEach(p=>{ if(p.day<t&&!p.done) p.day=t; }); _persist(); _flash(); renderRevision(); };
 window.planFromItem=function(sub,text){ text=(text||"").trim(); if(!text) return; if(sub==="Music Technology"&&/^\s*\d/.test(text)) text="Paper "+text; const t=dateStr(TODAY); const dup=revPlan().find(p=>p.text===text&&!p.done); if(dup){ _revSub="__plan"; try{localStorage.setItem("iolo_revsub","__plan");}catch(e){} _flash(); renderRevision(); return; } revPlan().push({id:"pt"+Date.now()+Math.floor(Math.random()*1e3),day:t,text,sub,done:false}); _revSub="__plan"; try{localStorage.setItem("iolo_revsub","__plan");}catch(e){} _persist(); _flash(); renderRevision(); };
 function _overallReady(){ let s=0,n=0; REV_SUBJECTS.forEach(sub=>{ const r=_readiness(sub); if(r.has){ s+=r.pct; n++; } }); return n?Math.round(s/n):null; }
+/* ── Printable / exportable one-page revision summary (on-demand overlay; prints via @media print) ── */
+function _revSummaryHTML(){
+  const phase=_revPhase();
+  const dateS=new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  const ov=_overallReady();
+  let wk=0; try{ const mon=_weekStartStr(dateStr(TODAY)); for(let i=0;i<7;i++){ wk+=_loggedOn(dateStr(addDays(new Date(mon+"T12:00"),i))); } }catch(e){}
+  let todayH=0; try{ todayH=_loggedOn(dateStr(TODAY)); }catch(e){}
+  const rc=_state.revConf||{};
+  const rows=REV_SUBJECTS.map(sub=>{
+    const ex=_examFor(sub), rd=_readiness(sub), gi=_subjGradeInfo(sub), c=subjColor(sub)||"#888";
+    const remain=_remainKeys(_allSubjKeys(sub)), tot=_sumKeys(_allSubjKeys(sub));
+    const reds=(revTopics()[sub]||[]).filter(t=>rc[sub+"::"+t]==="r");
+    const ambers=(revTopics()[sub]||[]).filter(t=>rc[sub+"::"+t]==="a");
+    const mockLine=ex?`${ex.mock?"Mock":"Exam"} ${new Date(ex.date+"T12:00").toLocaleDateString("en-GB",{day:"numeric",month:"short"})} · ${ex.n}d`:"—";
+    const gradeLine=gi?`${gi.grade||"—"} · ${gi.last}%${gi.n>1?` (${gi.trend>0?"+":""}${gi.trend}% vs last)`:""}`:"—";
+    const weak=[].concat(reds.map(t=>({t,v:"r"})),ambers.map(t=>({t,v:"a"}))).slice(0,8);
+    const weakHtml=weak.length?weak.map(w=>`<li class="rps-${w.v}">${esc(w.t)}</li>`).join(""):`<li class="rps-ok">no red/amber topics</li>`;
+    return `<div class="rps-sub"><div class="rps-sh"><span class="rps-nm" style="color:${c}">${esc(subShort(sub))}</span><span class="rps-mk">${mockLine}</span></div>`+
+      `<div class="rps-row"><span>Confidence <b>${rd.has?esc(rd.lbl):"—"}</b></span><span>Hours left <b>${_fmtHrs(remain)}</b> · done <b>${_fmtHrs(tot.sa)}</b></span><span>Latest paper <b>${gradeLine}</b></span></div>`+
+      `<ul class="rps-weak">${weakHtml}</ul></div>`;
+  }).join("");
+  return `<div class="rps-doc"><div class="rps-top"><h1>Revision summary</h1>`+
+    `<div class="rps-date">${dateS} — revising for ${phase==="mocks"?"mock exams":"summer exams"} (${_mockRange()})</div>`+
+    `${ov!=null?`<div class="rps-ov">Overall readiness <b>${ov}%</b> &nbsp;·&nbsp; logged <b>${_fmtHrs(wk)}</b> this week (<b>${_fmtHrs(todayH)}</b> today)</div>`:""}</div>${rows}`+
+    `<div class="rps-foot">Generated from your planner · iolom.github.io/iolo-plan</div></div>`;
+}
+window.openRevSummary=function(){
+  let host=document.getElementById("rev-print-host");
+  if(!host){ host=document.createElement("div"); host.id="rev-print-host"; document.body.appendChild(host); }
+  let body=""; try{ body=_revSummaryHTML(); }catch(e){ body=`<div class="rps-doc" style="padding:24px">Couldn't build the summary just now.</div>`; }
+  host.innerHTML=`<div class="rpv-back" onclick="closeRevSummary()"></div><div class="rpv-card"><div class="rpv-bar"><button class="rpv-print" onclick="window.print()">🖨 Print / Save PDF</button><button class="rpv-x" onclick="closeRevSummary()">✕ Close</button></div>${body}</div>`;
+  host.hidden=false; document.body.classList.add("rps-printing");
+};
+window.closeRevSummary=function(){ const h=document.getElementById("rev-print-host"); if(h){ h.hidden=true; h.innerHTML=""; } document.body.classList.remove("rps-printing"); };
 function _weekStartStr(ds){ const d=new Date(ds+"T12:00"); const wd=(d.getDay()+6)%7; d.setDate(d.getDate()-wd); return dateStr(d); }
 function _planCoverage(sub){ const items=_allRevItems().filter(it=>it.sub===sub); if(!items.length) return ""; const planned=new Set(revPlan().map(p=>p.text)); const n=items.filter(it=>planned.has(it.text)).length; const done=n>=items.length; return `<div class="pl-cov${done?' full':''}" onclick="setRevSub('__plan')"><span class="pl-cov-ic">📅</span><span><b>${n}/${items.length}</b> ${esc(subShort(sub))} items scheduled${done?' ✓':' · tap to plan more'}</span></div>`; }
 function _allRevItems(){
