@@ -947,7 +947,7 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
 .wsc-sub{display:block;font-size:.6rem;font-weight:500;color:var(--dim);margin-top:2px}
 .ws-row{display:flex;align-items:center;gap:8px;padding:4px 0;border-top:1px solid var(--line)}
 .ws-dot{width:8px;height:8px;border-radius:50%;flex:none}
-.ws-dot.r{background:#e85c5c}.ws-dot.a{background:#d4aa30}
+.ws-dot.r{background:#e85c5c}.ws-dot.a{background:#d4aa30}.ws-dot.g{background:#4cae74}
 .ws-sub{flex:0 0 62px;font-size:.64rem;font-weight:800}
 .ws-t{flex:1;font-size:.7rem;color:var(--txt);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ws-d{flex:none;font-size:.58rem;color:var(--dim);min-width:26px;text-align:right;font-variant-numeric:tabular-nums}
@@ -1461,7 +1461,7 @@ const CUSTOM_KEY = "iolo_custom_tasks";
    (guarded — some webviews block it). The durable copy is ~/iolo-plan/state.json
    via the /state endpoint; newest timestamp wins on load. */
 const MASTER="iolo_plan_master";
-const BUILD="2026-12-25a-focus-fixes";   /* bump each deploy; logged to console so we can tell which code a device is running */
+const BUILD="2026-12-25b-refresh-due";   /* bump each deploy; logged to console so we can tell which code a device is running */
 function _diag(m){ try{ console.log("[plan]", m); }catch(e){} }  /* console-only now; the on-screen #diag line was removed */
 /* ?fresh — discard THIS device's cached planner copy and reload clean from the cloud
    (use when a device is stuck showing stale data). Only clears our own key. */
@@ -4587,6 +4587,19 @@ function _weakSpots(){
   const r=out.filter(x=>x.v==="r").length, a=out.filter(x=>x.v==="a").length;
   return `<div class="rev-sec wsc"><div class="wsc-h">⚠️ Weak spots ${_cx("wsc")}<span class="wsc-sub"><b style="color:#e85c5c">${r}</b> red · <b style="color:#d4aa30">${a}</b> amber · soonest mock first</span></div>${_isCol("wsc")?"":`${rows}${out.length>top.length?`<div class="wsc-more">+${out.length-top.length} more across your subjects</div>`:""}`}</div>`;
 }
+/* Spaced-rep-lite: topics you marked confident 10+ days ago (stale greens) — the forgetting curve. Informational + self-hiding; complements weak spots. */
+function _refreshDue(){
+  const rc=_state.revConf||{}, tp=revTopics(), out=[]; const THRESH=10;
+  REV_SUBJECTS.forEach(sub=>{ const ex=_examFor(sub), n=ex?ex.n:9999; (tp[sub]||[]).forEach(t=>{
+    const key=sub+"::"+t; if(rc[key]!=="g") return; const last=_lrMap[key]; if(!last) return;
+    const age=-_daysTo(last); if(age<THRESH) return; out.push({sub,t,n,age}); }); });
+  if(!out.length) return "";
+  out.sort((a,b)=> (b.age-a.age) || (a.n-b.n) || (a.sub<b.sub?-1:1));
+  const top=out.slice(0,6);
+  const rows=top.map(x=>{ const c=subjColor(x.sub)||"#888";
+    return `<div class="ws-row"><span class="ws-dot g"></span><span class="ws-sub" style="color:${c}">${esc(subShort(x.sub))}</span><span class="ws-t">${esc(x.t)}</span><span class="ws-d">${x.age}d</span></div>`; }).join("");
+  return `<div class="rev-sec rfc"><div class="wsc-h">🔁 Worth a quick refresh ${_cx("rfc")}<span class="wsc-sub">confident 10+ days ago · a short recap before the mock keeps it solid</span></div>${_isCol("rfc")?"":`${rows}${out.length>top.length?`<div class="wsc-more">+${out.length-top.length} more</div>`:""}`}</div>`;
+}
 /* #5 — "last revised N days ago" per task, from the activity log (used inside _mathsTaskRow). */
 let _lrMap={};
 function _buildLastRevMap(){ const m={}; (Array.isArray(_state.log)?_state.log:[]).forEach(e=>{ if(!e||!e.d) return; const id=String(e.id||""); let k=null; if(id.indexOf("rev:")===0) k=id.slice(4); else if(id.indexOf("done:")===0) k=id.slice(5); else if(id.indexOf("rag:")===0) k=id.slice(4); if(k&&(!m[k]||e.d>m[k])) m[k]=e.d; }); _lrMap=m; }
@@ -5085,8 +5098,8 @@ function renderRevision(){
   }
   const _sy=window.scrollY;
   const _safe=fn=>{ try{ return fn()||""; }catch(e){ return ""; } };
-  const nmCard=_safe(_nextMockCard), wkSpots=_safe(_weakSpots), grCard=_safe(_gradesCard), tdCard=_safe(_todayCard), wkChart=_safe(_weekBars);
-  host.innerHTML=`<div class="rev-wrap">${banner}${cd}${nmCard}${_revTally()}${wkSpots}${_revWorkload()}${wkChart}${grCard}${tdCard}${tabs}${_revCtrls(sub)}${panel}</div>`;
+  const nmCard=_safe(_nextMockCard), wkSpots=_safe(_weakSpots), rfDue=_safe(_refreshDue), grCard=_safe(_gradesCard), tdCard=_safe(_todayCard), wkChart=_safe(_weekBars);
+  host.innerHTML=`<div class="rev-wrap">${banner}${cd}${nmCard}${_revTally()}${wkSpots}${rfDue}${_revWorkload()}${wkChart}${grCard}${tdCard}${tabs}${_revCtrls(sub)}${panel}</div>`;
   try{ window.scrollTo(0,_sy); }catch(e){}
   if(_revFocusId){ const _fe=document.getElementById(_revFocusId); _revFocusId=null; if(_fe){ try{ _fe.focus(); if(_fe.setSelectionRange&&typeof _fe.value==="string") _fe.setSelectionRange(_fe.value.length,_fe.value.length); }catch(e){} } }
 }
