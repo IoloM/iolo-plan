@@ -1512,7 +1512,7 @@ const CUSTOM_KEY = "iolo_custom_tasks";
    (guarded — some webviews block it). The durable copy is ~/iolo-plan/state.json
    via the /state endpoint; newest timestamp wins on load. */
 const MASTER="iolo_plan_master";
-const BUILD="2026-12-25e-log-earlier-day";   /* bump each deploy; logged to console so we can tell which code a device is running */
+const BUILD="2026-12-25f-grade-boundaries";   /* bump each deploy; logged to console so we can tell which code a device is running */
 function _diag(m){ try{ console.log("[plan]", m); }catch(e){} }  /* console-only now; the on-screen #diag line was removed */
 /* ?fresh — discard THIS device's cached planner copy and reload clean from the cloud
    (use when a device is stuck showing stale data). Only clears our own key. */
@@ -4574,11 +4574,15 @@ function _nextMockCard(){
   return `<div class="rev-sec nmc" style="--sc:${c}"><div class="nmc-h"><span class="nmc-ic">🎯</span><div class="nmc-ttl"><div class="nmc-t">Next mock: <b>${esc(titleSubs)}</b></div><div class="nmc-s">${dlbl} · <b>${minN} day${minN===1?"":"s"}</b> away</div></div><button class="nmc-go" onclick="setRevSub('${_jsq(sub)}')">Open ↗</button>${_cx("nmc")}</div>${_isCol("nmc")?"":body}</div>`;
 }
 /* #2 — Past-paper scores → real(ish) grade + trend. Boundaries are approximate recent-series equivalents as a % of max. */
+/* Grade bands = approx % of max, from official June 2025 boundaries (they shift a few % each series).
+   Maths 9MA0 /300 exact (A*258/A214/B178/C142/D106/E71); Geography CIE 9696 per-component essay %
+   (A* is indicative — CIE has no per-paper A*); Drama 9DR0 runs high (written/overall A≈81%);
+   Music Tech AS 8MT0 = avg of its two written papers (C3 ran ~82% for A, C4 ~63%), and AS has no A*. */
 const GRADE_BANDS={
-  "Mathematics":[["A*",77],["A",67],["B",57],["C",47],["D",38],["E",28]],
-  "Geography":[["A",70],["B",62],["C",54],["D",46],["E",38]],
-  "Drama":[["A*",80],["A",70],["B",60],["C",50],["D",40],["E",30]],
-  "Music Technology":[["A*",80],["A",70],["B",60],["C",50],["D",40],["E",30]]
+  "Mathematics":[["A*",86],["A",71],["B",59],["C",47],["D",35],["E",24]],
+  "Geography":[["A*",70],["A",60],["B",53],["C",47],["D",40],["E",33]],
+  "Drama":[["A*",87],["A",80],["B",68],["C",55],["D",42],["E",28]],
+  "Music Technology":[["A",72],["B",64],["C",56],["D",48],["E",41]]
 };
 function _gradeFor(sub,pct){ const b=GRADE_BANDS[sub]||GRADE_BANDS["Drama"]; for(let i=0;i<b.length;i++){ if(pct>=b[i][1]) return b[i][0]; } return "U"; }
 function _markPct(mark){ if(mark==null) return null; const s=String(mark); let mm=s.match(/(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)/); if(mm){ const d=parseFloat(mm[2]); if(d>0) return Math.round(parseFloat(mm[1])/d*100); } mm=s.match(/(\d+(?:\.\d+)?)\s*%/); if(mm) return Math.round(parseFloat(mm[1])); return null; }
@@ -4596,7 +4600,7 @@ function _gradesCard(){
   const grid=info.length?`<div class="gc-grid">${cells}</div>`:`<div class="gc-empty">No paper scores logged yet — add one below and it becomes a grade + trend.</div>`;
   const form=`<div class="gc-form"><select class="gc-sel" id="pl-sub">${opts}</select><input class="gc-lbl" id="pl-lbl" type="text" placeholder="e.g. 2024 Pure 1" onkeydown="if(event.key==='Enter')_addGrade()"><input class="gc-sc" id="pl-score" type="number" min="0" step="0.5" placeholder="score"><input class="gc-sc" id="pl-total" type="number" min="1" step="1" placeholder="max"><button class="pl-add" onclick="_addGrade()">+ Add</button></div>`;
   const log=(_state.papers||[]).length?`<div class="gc-log">${(_state.papers||[]).slice().sort((a,b)=>a.date<b.date?1:-1).slice(0,10).map(p=>{ const pc=p.total>0?Math.round(p.score/p.total*100):0, c=_pcCol(pc), g=_gradeFor(p.sub,pc), sc=subjColor(p.sub)||"#888"; return `<div class="gc-lrow"><span class="gc-ldot" style="background:${sc}"></span><span class="gc-llbl">${esc(subShort(p.sub||"?"))} · ${esc(p.label)}</span><span class="gc-lsc">${p.score}/${p.total}</span><span class="gc-lpc" style="color:${c}">${pc}%</span><span class="gc-lgr">${g}</span><span class="gc-lx" title="Remove" onclick="delPaper('${p.id}')">✕</span></div>`; }).join("")}</div>`:"";
-  return `<div class="rev-sec gc"><div class="gc-head">🎯 Paper scores → grades ${_cx("gc")}<span class="gc-sub">latest score → grade (approx boundaries) · trend vs your last</span></div>${_isCol("gc")?"":`${grid}${form}${log}`}</div>`;
+  return `<div class="rev-sec gc"><div class="gc-head">🎯 Paper scores → grades ${_cx("gc")}<span class="gc-sub">latest score → grade (≈ 2025 boundaries) · trend vs your last</span></div>${_isCol("gc")?"":`${grid}${form}${log}`}</div>`;
 }
 window._addGrade=function(){ const subEl=document.getElementById("pl-sub"); const sub=subEl?subEl.value:_revSub; if(typeof addPaperFor==="function") addPaperFor(sub); };
 /* #3 — Today's activity with one-tap undo — the fix for accidental ticks/time you can't get rid of. */
