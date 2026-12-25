@@ -942,6 +942,21 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
 .td-h{color:var(--dim)}
 .td-x{flex:none;background:var(--card2);border:1px solid var(--bord);color:var(--muted);border-radius:6px;width:24px;height:22px;cursor:pointer;font-size:.64rem;padding:0}
 .td-x:hover{background:#e85c5c;border-color:#e85c5c;color:#fff}
+.td-empty{font-size:.68rem;color:var(--dim);padding:4px 0}
+/* log an earlier day (backfill) */
+.bf-open{margin-top:9px;cursor:pointer;background:none;border:1px dashed var(--bord);border-radius:8px;color:var(--muted);font:inherit;font-size:.66rem;font-weight:700;padding:7px 11px;width:100%}
+.bf-open:hover{border-color:#7aa8e0;color:var(--txt)}
+.bf-form{margin-top:10px;padding:11px;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.bf-ttl{font-size:.66rem;font-weight:800;color:var(--txt);margin-bottom:8px}
+.bf-row{display:flex;gap:8px;margin-bottom:8px}
+.bf-in{background:var(--card);border:1px solid var(--bord);border-radius:8px;color:var(--txt);font:inherit;font-size:.72rem;padding:7px 9px;box-sizing:border-box}
+.bf-date{flex:1}.bf-hrs{width:84px}.bf-task{width:100%;margin-bottom:8px}
+.bf-act{margin-bottom:0;align-items:center}
+.bf-cancel{background:none;border:0;color:var(--muted);font:inherit;font-size:.68rem;cursor:pointer;padding:7px 4px}
+.bf-cancel:hover{color:var(--txt)}
+.bf-msg{font-size:.64rem;color:#e0a94a;margin-top:7px;min-height:1em}
+.bf-msg:empty{display:none}
+.bf-done{font-size:.66rem;color:#8fcfa8;margin:8px 0 2px}
 /* #4 weak spots */
 .wsc-h{font-size:.8rem;font-weight:800;color:var(--txt-strong);margin-bottom:9px}
 .wsc-sub{display:block;font-size:.6rem;font-weight:500;color:var(--dim);margin-top:2px}
@@ -1497,7 +1512,7 @@ const CUSTOM_KEY = "iolo_custom_tasks";
    (guarded — some webviews block it). The durable copy is ~/iolo-plan/state.json
    via the /state endpoint; newest timestamp wins on load. */
 const MASTER="iolo_plan_master";
-const BUILD="2026-12-25d-summary-mobile";   /* bump each deploy; logged to console so we can tell which code a device is running */
+const BUILD="2026-12-25e-log-earlier-day";   /* bump each deploy; logged to console so we can tell which code a device is running */
 function _diag(m){ try{ console.log("[plan]", m); }catch(e){} }  /* console-only now; the on-screen #diag line was removed */
 /* ?fresh — discard THIS device's cached planner copy and reload clean from the cloud
    (use when a device is stuck showing stale data). Only clears our own key. */
@@ -4595,13 +4610,51 @@ function _niceLogLabel(e){ const id=String(e.id||""), tail=id.indexOf("::")>=0?i
   return `${esc(n)}${e.h?` — <b>${_fmtHrs(e.h)}</b>`:""}`;
 }
 function _todayCard(){
-  const today=dateStr(TODAY); if(!Array.isArray(_state.log)) return "";
+  const today=dateStr(TODAY); if(!Array.isArray(_state.log)) _state.log=[];
   const items=_state.log.map((e,i)=>({e,i})).filter(x=>x.e&&x.e.d===today);
-  if(!items.length) return "";
   const tot=Math.round(items.reduce((a,x)=>a+(+x.e.h||0),0)*4)/4;
-  const rows=items.slice().reverse().map(x=>`<div class="td-row"><span class="td-l">${_niceLogLabel(x.e)}</span><button class="td-x" title="Undo this" onclick="_undoToday(${x.i})">✕</button></div>`).join("");
-  return `<div class="rev-sec tdc"><div class="tdc-h">📋 Today's activity ${_cx("tdc")}<span class="tdc-tot">${_fmtHrs(tot)}</span></div>${_isCol("tdc")?"":`<div class="tdc-sub">tap ✕ to undo anything logged by mistake — it reverses the time/tick too</div><div class="tdc-rows">${rows}</div>`}</div>`;
+  const rows=items.length
+    ? `<div class="tdc-sub">tap ✕ to undo anything logged by mistake — it reverses the time/tick too</div><div class="tdc-rows">${items.slice().reverse().map(x=>`<div class="td-row"><span class="td-l">${_niceLogLabel(x.e)}</span><button class="td-x" title="Undo this" onclick="_undoToday(${x.i})">✕</button></div>`).join("")}</div>`
+    : `<div class="td-empty">Nothing logged today yet.</div>`;
+  const done=(!_bfOpen&&_bfMsg)?`<div class="bf-done">${esc(_bfMsg)}</div>`:"";
+  return `<div class="rev-sec tdc"><div class="tdc-h">📋 Today's activity ${_cx("tdc")}<span class="tdc-tot">${items.length?_fmtHrs(tot):""}</span></div>${_isCol("tdc")?"":`${rows}${done}${_backfillForm()}`}</div>`;
 }
+/* ── log revision you did on an earlier day but forgot to add ── */
+let _bfOpen=false, _bfMsg="";
+window._toggleBackfill=function(){ _bfOpen=!_bfOpen; if(_bfOpen) _bfMsg=""; renderRevision(); };
+function _bfTaskOptions(){
+  let html=`<option value="">— pick what you revised —</option>`;
+  REV_SUBJECTS.forEach(sub=>{ const keys=_allSubjKeys(sub); if(!keys.length) return;
+    html+=`<optgroup label="${esc(subShort(sub))}">`+keys.map(k=>`<option value="${esc(k)}">${esc(k.split("::").pop()||k)}</option>`).join("")+`</optgroup>`; });
+  return html;
+}
+function _backfillForm(){
+  if(!_bfOpen) return `<button class="bf-open" onclick="_toggleBackfill()">➕ Log a day you missed</button>`;
+  const today=dateStr(TODAY), yday=dateStr(addDays(TODAY,-1));
+  return `<div class="bf-form"><div class="bf-ttl">Log revision from an earlier day</div>`+
+    `<div class="bf-row"><input type="date" id="bf-date" class="bf-in bf-date" max="${today}" value="${yday}"><input type="number" id="bf-hrs" class="bf-in bf-hrs" step="0.25" min="0.25" placeholder="hours"></div>`+
+    `<select id="bf-task" class="bf-in bf-task">${_bfTaskOptions()}</select>`+
+    `<div class="bf-row bf-act"><button class="pl-add" onclick="logEarlierDay()">Log it</button><button class="bf-cancel" onclick="_toggleBackfill()">Cancel</button></div>`+
+    `<div id="bf-msg" class="bf-msg"></div></div>`;
+}
+window.logEarlierDay=function(){
+  const dEl=document.getElementById('bf-date'), hEl=document.getElementById('bf-hrs'), tEl=document.getElementById('bf-task');
+  const say=(t)=>{ const m=document.getElementById('bf-msg'); if(m) m.textContent=t; else { _bfMsg=t; renderRevision(); } };
+  const date=dEl?dEl.value:'', hrs=parseFloat(hEl&&hEl.value), key=tEl?tEl.value:'';
+  if(!date) return say('Pick the date you revised.');
+  if(date>dateStr(TODAY)) return say("That day's in the future — pick a past day.");
+  if(!key) return say('Pick what you revised.');
+  if(isNaN(hrs)||hrs<=0) return say('Enter how many hours (e.g. 1.5).');
+  const h=Math.round(hrs*4)/4;
+  const m=_mp(key); m.s=Math.max(0,Math.round(((+m.s||0)+h)*4)/4);
+  if(!Array.isArray(_state.log)) _state.log=[];
+  const id="rev:"+key; let sum=0;
+  _state.log=_state.log.filter(x=>{ if(x&&x.id===id&&x.d===date){ sum+=(+x.h||0); return false; } return true; });
+  _state.log.push({d:date,id,h:Math.round((sum+h)*4)/4,n:(key.split("::").pop()||key)});
+  const dl=new Date(date+"T12:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"});
+  _bfMsg=`✓ Added ${_fmtHrs(h)} of “${key.split("::").pop()}” on ${dl}`; _bfOpen=false;
+  _persist(); _flash(); renderRevision(); try{ renderStats(); }catch(e){}
+};
 window._undoToday=function(idx){ if(!Array.isArray(_state.log)) return; const e=_state.log[idx]; if(!e) return;
   if(e.d!==dateStr(TODAY)){ renderRevision(); return; }   /* stale index (log changed since render) — re-render, don't remove the wrong entry */
   const id=String(e.id||"");
