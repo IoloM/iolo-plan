@@ -1023,6 +1023,7 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
 .rps-weak{margin:2px 0 0;padding-left:18px;font-size:.7rem;color:var(--txt);columns:2;column-gap:22px}
 .rps-weak li{margin:1px 0}
 .rps-weak .rps-r{color:#e85c5c}.rps-weak .rps-a{color:#c99a1f}.rps-weak .rps-ok{color:var(--dim);list-style:none;margin-left:-14px}
+@media (max-width:560px){ .rps-weak{columns:1} .rps-row{gap:2px 12px} }
 .rps-foot{font-size:.6rem;color:var(--dim);margin-top:14px;text-align:center}
 @media print{
   body.rps-printing>*:not(#rev-print-host){display:none!important}
@@ -1496,7 +1497,7 @@ const CUSTOM_KEY = "iolo_custom_tasks";
    (guarded — some webviews block it). The durable copy is ~/iolo-plan/state.json
    via the /state endpoint; newest timestamp wins on load. */
 const MASTER="iolo_plan_master";
-const BUILD="2026-12-25c-print-summary";   /* bump each deploy; logged to console so we can tell which code a device is running */
+const BUILD="2026-12-25d-summary-mobile";   /* bump each deploy; logged to console so we can tell which code a device is running */
 function _diag(m){ try{ console.log("[plan]", m); }catch(e){} }  /* console-only now; the on-screen #diag line was removed */
 /* ?fresh — discard THIS device's cached planner copy and reload clean from the cloud
    (use when a device is stuck showing stale data). Only clears our own key. */
